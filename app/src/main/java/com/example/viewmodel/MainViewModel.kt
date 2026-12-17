@@ -8,6 +8,8 @@ import com.example.data.BudgetRepository
 import com.example.data.InstallLaunchResult
 import com.example.data.PreferencesRepository
 import com.example.data.UpdateChecker
+import com.example.data.UpdateFeedErrorCode
+import com.example.data.UpdateFeedException
 import java.io.File
 import com.example.model.AppPreferences
 import com.example.model.AppTab
@@ -928,7 +930,13 @@ class MainViewModel(
                 }
             }.onFailure { e ->
                 if (!silentIfUpToDate) {
-                    _updateCheckStatus.value = e.localizedMessage ?: "Failed to check updates"
+                    _updateCheckStatus.value = when (e) {
+                        is UpdateFeedException -> when (e.code) {
+                            UpdateFeedErrorCode.NO_RELEASES_YET -> Strings.get(lang, "updates.noReleasesYet")
+                            UpdateFeedErrorCode.REPO_NOT_FOUND_OR_PRIVATE -> Strings.get(lang, "updates.github404Hint")
+                        }
+                        else -> e.localizedMessage ?: "Failed to check updates"
+                    }
                 }
             }
         }

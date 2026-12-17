@@ -9,11 +9,13 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 
 val BeVietnamProFontFamily = FontFamily(
-    Font(R.font.be_vietnam_pro, FontWeight.Normal),
-    Font(R.font.be_vietnam_pro, FontWeight.Medium),
-    Font(R.font.be_vietnam_pro, FontWeight.SemiBold),
-    Font(R.font.be_vietnam_pro, FontWeight.Bold),
-    Font(R.font.be_vietnam_pro, FontWeight.ExtraBold)
+    Font(R.font.be_vietnam_pro_regular, FontWeight.Light),
+    Font(R.font.be_vietnam_pro_regular, FontWeight.Normal),
+    Font(R.font.be_vietnam_pro_medium, FontWeight.Medium),
+    Font(R.font.be_vietnam_pro_semibold, FontWeight.SemiBold),
+    Font(R.font.be_vietnam_pro_bold, FontWeight.Bold),
+    Font(R.font.be_vietnam_pro_extrabold, FontWeight.ExtraBold),
+    Font(R.font.be_vietnam_pro_extrabold, FontWeight.Black)
 )
 
 val AppTypography = Typography(

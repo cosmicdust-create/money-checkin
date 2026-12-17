@@ -315,6 +315,8 @@ object Strings {
         "updates.openInBrowserBtn" to "Mở trên trình duyệt",
         "updates.noApkAssetFallback" to "Không tìm thấy tệp .apk trực tiếp, đang mở trang phát hành trên trình duyệt.",
         "updates.needFeedUrl" to "Hãy nhập GitHub repo hoặc URL version.json để bật auto-fetch",
+        "updates.github404Hint" to "Không truy cập được repo GitHub (404). Hãy đảm bảo bạn đã Push code lên GitHub và chuyển repo sang chế độ Public.",
+        "updates.noReleasesYet" to "Repo đã kết nối nhưng chưa có bản Release nào. Hãy vào tab Actions trên GitHub để chạy Build & Release APK.",
         "updates.complianceNote" to "Tự động fetch phiên bản mới, tải tệp .apk trực tiếp trong ứng dụng và mở trình cài đặt Android."
     )
 
@@ -632,6 +634,8 @@ object Strings {
         "updates.openInBrowserBtn" to "Open in browser",
         "updates.noApkAssetFallback" to "No direct .apk asset found; opening release page in browser.",
         "updates.needFeedUrl" to "Enter a GitHub repo or version.json URL to auto-fetch updates",
+        "updates.github404Hint" to "GitHub repo not accessible (404). Make sure you pushed the project and set the repository visibility to Public.",
+        "updates.noReleasesYet" to "Repository found, but no Releases exist yet. Run the Build & Release APK workflow in GitHub Actions.",
         "updates.complianceNote" to "Auto-fetches release info, downloads the APK in-app, and launches Android's package installer."
     )
 

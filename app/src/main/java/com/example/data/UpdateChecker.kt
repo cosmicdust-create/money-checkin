@@ -10,6 +10,7 @@ import com.example.BuildConfig
 import com.example.model.UpdateInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.FileInputStream
@@ -27,46 +28,117 @@ enum class InstallLaunchResult {
     NEEDS_UNKNOWN_SOURCES_PERMISSION
 }
 
+enum class UpdateFeedErrorCode {
+    REPO_NOT_FOUND_OR_PRIVATE,
+    NO_RELEASES_YET
+}
+
+class UpdateFeedException(
+    val code: UpdateFeedErrorCode,
+    message: String
+) : IllegalStateException(message)
+
 object UpdateChecker {
+
+    fun extractGitHubOwnerRepo(raw: String): String? {
+        val trimmed = raw.trim().removeSuffix("/")
+        if (trimmed.isEmpty()) return null
+        val shorthand = Regex("^([a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+)$").find(trimmed)
+        if (shorthand != null) return shorthand.groupValues[1]
+        val ghWeb = Regex("^https?://github\\.com/([a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+)(?:/.*)?$").find(trimmed)
+        if (ghWeb != null) return ghWeb.groupValues[1]
+        val ghApi = Regex("^https?://api\\.github\\.com/repos/([a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+)(?:/.*)?$").find(trimmed)
+        if (ghApi != null) return ghApi.groupValues[1]
+        return null
+    }
 
     fun normalizeFeedUrl(raw: String): String {
         val trimmed = raw.trim()
         if (trimmed.isEmpty()) return ""
-        if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
-            val ghMatch = Regex("^https?://github\\.com/([^/]+/[^/]+)/?$").find(trimmed)
-            if (ghMatch != null) {
-                return "https://api.github.com/repos/${ghMatch.groupValues[1]}/releases/latest"
-            }
-            return trimmed
+        val ownerRepo = extractGitHubOwnerRepo(trimmed)
+        if (ownerRepo != null && !trimmed.endsWith(".json", ignoreCase = true) && !trimmed.contains("/releases/")) {
+            return "https://api.github.com/repos/$ownerRepo/releases/latest"
         }
-        if (Regex("^[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+$").matches(trimmed)) {
-            return "https://api.github.com/repos/$trimmed/releases/latest"
+        if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+            return trimmed
         }
         return "https://$trimmed"
     }
 
+    private fun httpGetString(endpoint: String): Pair<Int, String?> {
+        val conn = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = 8_000
+            readTimeout = 8_000
+            setRequestProperty("Accept", "application/vnd.github+json, application/json")
+            setRequestProperty("User-Agent", "MoneyCheckIn-Android/${BuildConfig.VERSION_NAME}")
+        }
+        return try {
+            val code = conn.responseCode
+            val body = if (code in 200..299) {
+                conn.inputStream.bufferedReader().use { it.readText() }
+            } else null
+            code to body
+        } finally {
+            conn.disconnect()
+        }
+    }
+
     suspend fun fetchLatestUpdate(rawFeedUrl: String): Result<UpdateInfo> = withContext(Dispatchers.IO) {
         try {
+            val ownerRepo = extractGitHubOwnerRepo(rawFeedUrl)
             val endpoint = normalizeFeedUrl(rawFeedUrl)
             require(endpoint.isNotBlank()) { "Update feed URL is empty" }
-            val conn = (URL(endpoint).openConnection() as HttpURLConnection).apply {
-                requestMethod = "GET"
-                connectTimeout = 8_000
-                readTimeout = 8_000
-                setRequestProperty("Accept", "application/vnd.github+json, application/json")
-                setRequestProperty("User-Agent", "MoneyCheckIn-Android/${BuildConfig.VERSION_NAME}")
-            }
-            try {
-                val code = conn.responseCode
-                if (code !in 200..299) {
-                    return@withContext Result.failure(IllegalStateException("HTTP $code"))
-                }
-                val body = conn.inputStream.bufferedReader().use { it.readText() }
+
+            // 1. Primary request
+            val (code, body) = httpGetString(endpoint)
+            if (code in 200..299 && body != null) {
                 val json = JSONObject(body)
-                Result.success(parseUpdateJson(json, endpoint))
-            } finally {
-                conn.disconnect()
+                return@withContext Result.success(parseUpdateJson(json, endpoint))
             }
+
+            // 2. Resilient fallbacks for GitHub repos when /releases/latest returns 404
+            if (ownerRepo != null && code == HttpURLConnection.HTTP_NOT_FOUND) {
+                // 2a. Check releases list (covers pre-releases or single release cases)
+                val (relCode, relBody) = httpGetString("https://api.github.com/repos/$ownerRepo/releases?per_page=1")
+                if (relCode in 200..299 && relBody != null) {
+                    val arr = JSONArray(relBody)
+                    if (arr.length() > 0) {
+                        val firstRelease = arr.getJSONObject(0)
+                        return@withContext Result.success(parseUpdateJson(firstRelease, endpoint))
+                    }
+                }
+
+                // 2b. Fallback to raw version.json in main or master branch
+                for (branch in listOf("main", "master")) {
+                    val rawJsonUrl = "https://raw.githubusercontent.com/$ownerRepo/$branch/version.json"
+                    val (rawCode, rawBody) = httpGetString(rawJsonUrl)
+                    if (rawCode in 200..299 && rawBody != null) {
+                        val json = JSONObject(rawBody)
+                        return@withContext Result.success(parseUpdateJson(json, rawJsonUrl))
+                    }
+                }
+
+                // 2c. Distinguish repo-exists-without-releases vs repo-404 (private / not pushed)
+                val (repoCode, _) = httpGetString("https://api.github.com/repos/$ownerRepo")
+                return@withContext if (repoCode in 200..299) {
+                    Result.failure(
+                        UpdateFeedException(
+                            UpdateFeedErrorCode.NO_RELEASES_YET,
+                            "No GitHub Releases published yet for $ownerRepo"
+                        )
+                    )
+                } else {
+                    Result.failure(
+                        UpdateFeedException(
+                            UpdateFeedErrorCode.REPO_NOT_FOUND_OR_PRIVATE,
+                            "GitHub repository $ownerRepo returned HTTP 404 (not pushed or private)"
+                        )
+                    )
+                }
+            }
+
+            Result.failure(IllegalStateException("HTTP $code"))
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -194,7 +266,6 @@ object UpdateChecker {
                 }
 
                 val updatesDir = File(context.cacheDir, "updates").apply { mkdirs() }
-                // Clean old cached APKs
                 updatesDir.listFiles()?.forEach { old -> if (old.isFile) old.delete() }
                 val sanitizedVer = versionLabel.replace(Regex("[^a-zA-Z0-9._-]"), "_")
                 val outFile = File(updatesDir, "money_checkin_$sanitizedVer.apk")
@@ -230,7 +301,6 @@ object UpdateChecker {
                     }
                 }
 
-                // Verify ZIP/APK magic bytes ("PK\x03\x04")
                 val isZipApk = FileInputStream(outFile).use { fis ->
                     val magic = ByteArray(4)
                     val n = fis.read(magic)

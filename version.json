@@ -1,6 +1,6 @@
 {
-  "versionCode": 2,
-  "versionName": "1.0.1",
-  "releaseNotes": "Fix long-press conflict on Home screen so category drag-and-drop works smoothly without opening the limit dialog.",
-  "apkUrl": "https://github.com/cosmicdust-create/money-checkin/releases/latest/download/money-checkin-v1.0.1.apk"
+  "versionCode": 3,
+  "versionName": "1.0.2",
+  "releaseNotes": "Bundle full Be Vietnam Pro weights with complete Vietnamese & ₫ glyph support, and fix GitHub 404 update check fallback.",
+  "apkUrl": "https://github.com/cosmicdust-create/money-checkin/releases/latest/download/money-checkin-v1.0.2.apk"
 }

@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.scrollBy
@@ -687,10 +688,7 @@ private fun CategoryCard(
                                 }
                             } else Modifier
                         )
-                        .combinedClickable(
-                            onClick = onToggleExpand,
-                            onLongClick = { if (!isViewingPast) onOpenCatLimit() }
-                        ),
+                        .clickable(onClick = onToggleExpand),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (canDrag) {
@@ -887,10 +885,9 @@ private fun CategoryCard(
                                                     }
                                                 } else Modifier
                                             )
-                                            .combinedClickable(
-                                                onClick = { if (!isViewingPast) onPlusClick(sub.id) },
-                                                onLongClick = { if (!isViewingPast) onOpenSubLimit(sub) }
-                                            )
+                                            .clickable(enabled = !isViewingPast) {
+                                                onPlusClick(sub.id)
+                                            }
                                     ) {
                                         Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
                                             Row(
@@ -917,6 +914,16 @@ private fun CategoryCard(
                                                     else if (subSpent > 0.0) semantic.success
                                                     else MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
+                                                if (!isViewingPast) {
+                                                    IconButton(onClick = { onOpenSubLimit(sub) }) {
+                                                        Icon(
+                                                            Icons.Rounded.Edit,
+                                                            contentDescription = Strings.get(lang, "context.setLimit"),
+                                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                            modifier = Modifier.size(16.dp)
+                                                        )
+                                                    }
+                                                }
                                                 if (!isViewingPast && entryMethod == EntryMethod.PLUS) {
                                                     IconButton(onClick = { onPlusClick(sub.id) }) {
                                                         Icon(

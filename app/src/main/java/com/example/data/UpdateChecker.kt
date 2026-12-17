@@ -109,17 +109,7 @@ object UpdateChecker {
                     }
                 }
 
-                // 2b. Fallback to raw version.json in main or master branch
-                for (branch in listOf("main", "master")) {
-                    val rawJsonUrl = "https://raw.githubusercontent.com/$ownerRepo/$branch/version.json"
-                    val (rawCode, rawBody) = httpGetString(rawJsonUrl)
-                    if (rawCode in 200..299 && rawBody != null) {
-                        val json = JSONObject(rawBody)
-                        return@withContext Result.success(parseUpdateJson(json, rawJsonUrl))
-                    }
-                }
-
-                // 2c. Distinguish repo-exists-without-releases vs repo-404 (private / not pushed)
+                // 2b. Distinguish repo-exists-without-releases vs repo-404 (private / not pushed)
                 val (repoCode, _) = httpGetString("https://api.github.com/repos/$ownerRepo")
                 return@withContext if (repoCode in 200..299) {
                     Result.failure(

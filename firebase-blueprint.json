@@ -1,0 +1,112 @@
+{
+  "entities": {
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "Per-user budget settings and active month state.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated Firebase UID." },
+        "autoBudgeting": { "type": "boolean", "description": "Whether automatic percentage budgeting is active." },
+        "monthlyIncome": { "type": "number", "description": "Optional monthly income amount." },
+        "currentMonth": { "type": "string", "description": "Active YYYY-MM month key." },
+        "onboardingComplete": { "type": "boolean", "description": "Whether initial setup completed." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["userId", "autoBudgeting", "currentMonth", "onboardingComplete", "createdAt", "updatedAt"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Main spending category with optional limit and percentage allocation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase UID." },
+        "name": { "type": "string", "description": "Category display name (Vietnamese/default)." },
+        "nameEn": { "type": "string", "description": "English display name." },
+        "orderIndex": { "type": "integer", "description": "Display sort order." },
+        "limitAmount": { "type": "number", "description": "Optional monthly spending limit." },
+        "limitAuto": { "type": "boolean", "description": "Whether limit is auto-calculated from percentage." },
+        "percentage": { "type": "number", "description": "Auto-budgeting percentage (0-100)." },
+        "archived": { "type": "boolean", "description": "Whether category is archived." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["userId", "name", "nameEn", "orderIndex", "limitAuto", "percentage", "archived", "createdAt", "updatedAt"]
+    },
+    "Subcategory": {
+      "title": "Subcategory",
+      "description": "Sub-category belonging to a parent Category.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase UID." },
+        "categoryId": { "type": "string", "description": "Parent Category document ID." },
+        "name": { "type": "string", "description": "Sub-category display name." },
+        "nameEn": { "type": "string", "description": "English display name." },
+        "orderIndex": { "type": "integer", "description": "Display sort order within category." },
+        "limitAmount": { "type": "number", "description": "Optional monthly sub-category spending limit." },
+        "limitAuto": { "type": "boolean", "description": "Whether limit is auto-calculated." },
+        "archived": { "type": "boolean", "description": "Whether sub-category is archived." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["userId", "categoryId", "name", "nameEn", "orderIndex", "limitAuto", "archived", "createdAt", "updatedAt"]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Individual spending transaction entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase UID." },
+        "amount": { "type": "number", "description": "Spending amount in VND." },
+        "name": { "type": "string", "description": "Optional spending description." },
+        "categoryId": { "type": "string", "description": "Parent category ID." },
+        "subcategoryId": { "type": "string", "description": "Sub-category ID." },
+        "date": { "type": "string", "description": "Date in YYYY-MM-DD format." },
+        "time": { "type": "string", "description": "Time in HH:mm format." },
+        "month": { "type": "string", "description": "Month key in YYYY-MM format." },
+        "createdAtEpochMs": { "type": "integer", "description": "Client creation epoch milliseconds for ordering." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["userId", "amount", "name", "categoryId", "subcategoryId", "date", "time", "month", "createdAtEpochMs", "createdAt", "updatedAt"]
+    },
+    "MonthlyRecord": {
+      "title": "MonthlyRecord",
+      "description": "Historical monthly budget snapshot and rollover decision.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase UID." },
+        "month": { "type": "string", "description": "Month key YYYY-MM." },
+        "income": { "type": "number", "description": "Optional income recorded for the month." },
+        "rolloverChoice": { "type": "string", "enum": ["rollover", "historical"], "description": "Unused budget rollover choice." },
+        "rolloverAmount": { "type": "number", "description": "Unused budget amount from that month." },
+        "autoBudgeting": { "type": "boolean", "description": "Whether auto-budgeting was enabled." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["userId", "month", "rolloverAmount", "autoBudgeting", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserSettings" },
+      "description": "Root user budget profile and settings document."
+    },
+    "/users/{userId}/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "User's spending categories."
+    },
+    "/users/{userId}/subcategories/{subcategoryId}": {
+      "schema": { "$ref": "#/entities/Subcategory" },
+      "description": "User's spending sub-categories."
+    },
+    "/users/{userId}/transactions/{transactionId}": {
+      "schema": { "$ref": "#/entities/Transaction" },
+      "description": "User's spending transactions."
+    },
+    "/users/{userId}/monthlyRecords/{monthId}": {
+      "schema": { "$ref": "#/entities/MonthlyRecord" },
+      "description": "Historical monthly budget snapshots."
+    }
+  }
+}

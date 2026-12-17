@@ -1,0 +1,239 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidMonth(m) {
+      return m is string && m.size() == 7 && m.matches('^[0-9]{4}-[0-9]{2}$');
+    }
+
+    function isValidDate(d) {
+      return d is string && d.size() == 10 && d.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidTime(tm) {
+      return tm is string && tm.size() == 5 && tm.matches('^[0-9]{2}:[0-9]{2}$');
+    }
+
+    function isValidAmount(v) {
+      return v is number && v >= 0 && v <= 1000000000000;
+    }
+
+    function isValidUserSettings(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId.size() <= 128 &&
+             data.autoBudgeting is bool &&
+             isValidMonth(data.currentMonth) &&
+             data.onboardingComplete is bool &&
+             (!('monthlyIncome' in data) || data.monthlyIncome == null || isValidAmount(data.monthlyIncome)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCategory(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId.size() <= 128 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+             data.nameEn is string && data.nameEn.size() >= 1 && data.nameEn.size() <= 60 &&
+             data.orderIndex is int && data.orderIndex >= 0 && data.orderIndex <= 10000 &&
+             data.limitAuto is bool &&
+             data.percentage is number && data.percentage >= 0 && data.percentage <= 100 &&
+             data.archived is bool &&
+             (!('limitAmount' in data) || data.limitAmount == null || isValidAmount(data.limitAmount)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSubcategory(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId.size() <= 128 &&
+             isValidId(data.categoryId) &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+             data.nameEn is string && data.nameEn.size() >= 1 && data.nameEn.size() <= 60 &&
+             data.orderIndex is int && data.orderIndex >= 0 && data.orderIndex <= 10000 &&
+             data.limitAuto is bool &&
+             data.archived is bool &&
+             (!('limitAmount' in data) || data.limitAmount == null || isValidAmount(data.limitAmount)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTransaction(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId.size() <= 128 &&
+             isValidAmount(data.amount) &&
+             data.name is string && data.name.size() <= 100 &&
+             isValidId(data.categoryId) &&
+             isValidId(data.subcategoryId) &&
+             isValidDate(data.date) &&
+             isValidTime(data.time) &&
+             isValidMonth(data.month) &&
+             data.createdAtEpochMs is int && data.createdAtEpochMs >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMonthlyRecord(data, userId, monthId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId.size() <= 128 &&
+             isValidMonth(data.month) &&
+             data.month == monthId &&
+             isValidAmount(data.rolloverAmount) &&
+             data.autoBudgeting is bool &&
+             (!('income' in data) || data.income == null || isValidAmount(data.income)) &&
+             (!('rolloverChoice' in data) || data.rolloverChoice == null || (data.rolloverChoice is string && data.rolloverChoice in ['rollover', 'historical'])) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().keys().hasAll(['userId', 'autoBudgeting', 'currentMonth', 'onboardingComplete', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'autoBudgeting', 'monthlyIncome', 'currentMonth', 'onboardingComplete', 'createdAt', 'updatedAt']) &&
+                       isValidUserSettings(incoming(), userId);
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       isValidUserSettings(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['autoBudgeting', 'monthlyIncome', 'currentMonth', 'onboardingComplete', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+
+      match /categories/{categoryId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(categoryId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(categoryId) &&
+                         request.auth.uid == userId &&
+                         incoming().keys().hasAll(['userId', 'name', 'nameEn', 'orderIndex', 'limitAuto', 'percentage', 'archived', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'name', 'nameEn', 'orderIndex', 'limitAmount', 'limitAuto', 'percentage', 'archived', 'createdAt', 'updatedAt']) &&
+                         isValidCategory(incoming(), userId);
+
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(categoryId) &&
+                         request.auth.uid == userId &&
+                         isValidCategory(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'nameEn', 'orderIndex', 'limitAmount', 'limitAuto', 'percentage', 'archived', 'updatedAt']);
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(categoryId) && request.auth.uid == userId;
+      }
+
+      match /subcategories/{subcategoryId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(subcategoryId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(subcategoryId) &&
+                         request.auth.uid == userId &&
+                         incoming().keys().hasAll(['userId', 'categoryId', 'name', 'nameEn', 'orderIndex', 'limitAuto', 'archived', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'categoryId', 'name', 'nameEn', 'orderIndex', 'limitAmount', 'limitAuto', 'archived', 'createdAt', 'updatedAt']) &&
+                         isValidSubcategory(incoming(), userId) &&
+                         existsAfter(/databases/$(database)/documents/users/$(userId)/categories/$(incoming().categoryId));
+
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(subcategoryId) &&
+                         request.auth.uid == userId &&
+                         isValidSubcategory(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['categoryId', 'name', 'nameEn', 'orderIndex', 'limitAmount', 'limitAuto', 'archived', 'updatedAt']) &&
+                         existsAfter(/databases/$(database)/documents/users/$(userId)/categories/$(incoming().categoryId));
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(subcategoryId) && request.auth.uid == userId;
+      }
+
+      match /transactions/{transactionId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(transactionId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(transactionId) &&
+                         request.auth.uid == userId &&
+                         incoming().keys().hasAll(['userId', 'amount', 'name', 'categoryId', 'subcategoryId', 'date', 'time', 'month', 'createdAtEpochMs', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'amount', 'name', 'categoryId', 'subcategoryId', 'date', 'time', 'month', 'createdAtEpochMs', 'createdAt', 'updatedAt']) &&
+                         isValidTransaction(incoming(), userId) &&
+                         existsAfter(/databases/$(database)/documents/users/$(userId)/categories/$(incoming().categoryId)) &&
+                         existsAfter(/databases/$(database)/documents/users/$(userId)/subcategories/$(incoming().subcategoryId));
+
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(transactionId) &&
+                         request.auth.uid == userId &&
+                         isValidTransaction(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['amount', 'name', 'categoryId', 'subcategoryId', 'date', 'time', 'month', 'updatedAt']) &&
+                         existsAfter(/databases/$(database)/documents/users/$(userId)/categories/$(incoming().categoryId)) &&
+                         existsAfter(/databases/$(database)/documents/users/$(userId)/subcategories/$(incoming().subcategoryId));
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(transactionId) && request.auth.uid == userId;
+      }
+
+      match /monthlyRecords/{monthId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidMonth(monthId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidMonth(monthId) &&
+                         request.auth.uid == userId &&
+                         incoming().keys().hasAll(['userId', 'month', 'rolloverAmount', 'autoBudgeting', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'month', 'income', 'rolloverChoice', 'rolloverAmount', 'autoBudgeting', 'createdAt', 'updatedAt']) &&
+                         isValidMonthlyRecord(incoming(), userId, monthId);
+
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidMonth(monthId) &&
+                         request.auth.uid == userId &&
+                         isValidMonthlyRecord(incoming(), userId, monthId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().month == existing().month &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['income', 'rolloverChoice', 'rolloverAmount', 'autoBudgeting', 'updatedAt']);
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidMonth(monthId) && request.auth.uid == userId;
+      }
+    }
+  }
+}

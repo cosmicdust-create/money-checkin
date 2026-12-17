@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -50,6 +51,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -69,6 +71,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.example.model.CategoryDoc
 import com.example.model.SubcategoryDoc
 import com.example.util.FormatUtils
@@ -236,18 +239,11 @@ fun CategoryManagerSheet(
 
                     var catHandleCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
 
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        if (isDropBefore) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(4.dp)
-                                    .clip(RoundedCornerShape(2.dp))
-                                    .background(MaterialTheme.colorScheme.primary)
-                            )
-                            Spacer(Modifier.height(4.dp))
-                        }
+                    DisposableEffect(cat.id) {
+                        onDispose { dragState.unregisterCatBounds(cat.id) }
+                    }
 
+                    Box(modifier = Modifier.fillMaxWidth()) {
                         Surface(
                             shape = RoundedCornerShape(18.dp),
                             color = if (isDropCenter) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
@@ -256,14 +252,13 @@ fun CategoryManagerSheet(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .alpha(if (isDraggingSelf) 0.45f else 1f)
+                                .onGloballyPositioned { coords ->
+                                    dragState.registerCatBounds(cat.id, coords)
+                                }
                         ) {
                             Column(modifier = Modifier.padding(12.dp)) {
                                 Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .onGloballyPositioned { coords ->
-                                            dragState.registerCatBounds(cat.id, coords)
-                                        },
+                                    modifier = Modifier.fillMaxWidth(),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Box(
@@ -373,18 +368,11 @@ fun CategoryManagerSheet(
                                         val subDropBlocked = dropMatch?.kind == DropTargetKind.SUB_SUB_BLOCKED && dropMatch.targetSubId == sub.id
                                         var subHandleCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
 
-                                        Column(modifier = Modifier.fillMaxWidth()) {
-                                            if (subDropBefore) {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .height(3.dp)
-                                                        .clip(RoundedCornerShape(2.dp))
-                                                        .background(MaterialTheme.colorScheme.primary)
-                                                )
-                                                Spacer(Modifier.height(3.dp))
-                                            }
+                                        DisposableEffect(sub.id) {
+                                            onDispose { dragState.unregisterSubBounds(sub.id) }
+                                        }
 
+                                        Box(modifier = Modifier.fillMaxWidth()) {
                                             Surface(
                                                 shape = RoundedCornerShape(12.dp),
                                                 color = if (subDropBlocked) MaterialTheme.colorScheme.errorContainer
@@ -496,12 +484,26 @@ fun CategoryManagerSheet(
                                                 }
                                             }
 
-                                            if (subDropAfter) {
-                                                Spacer(Modifier.height(3.dp))
+                                            if (subDropBefore) {
                                                 Box(
                                                     modifier = Modifier
+                                                        .align(Alignment.TopCenter)
                                                         .fillMaxWidth()
+                                                        .offset(y = (-4).dp)
                                                         .height(3.dp)
+                                                        .zIndex(2f)
+                                                        .clip(RoundedCornerShape(2.dp))
+                                                        .background(MaterialTheme.colorScheme.primary)
+                                                )
+                                            }
+                                            if (subDropAfter) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .align(Alignment.BottomCenter)
+                                                        .fillMaxWidth()
+                                                        .offset(y = 4.dp)
+                                                        .height(3.dp)
+                                                        .zIndex(2f)
                                                         .clip(RoundedCornerShape(2.dp))
                                                         .background(MaterialTheme.colorScheme.primary)
                                                 )
@@ -512,12 +514,26 @@ fun CategoryManagerSheet(
                             }
                         }
 
-                        if (isDropAfter) {
-                            Spacer(Modifier.height(4.dp))
+                        if (isDropBefore) {
                             Box(
                                 modifier = Modifier
+                                    .align(Alignment.TopCenter)
                                     .fillMaxWidth()
+                                    .offset(y = (-6).dp)
                                     .height(4.dp)
+                                    .zIndex(2f)
+                                    .clip(RoundedCornerShape(2.dp))
+                                    .background(MaterialTheme.colorScheme.primary)
+                            )
+                        }
+                        if (isDropAfter) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .fillMaxWidth()
+                                    .offset(y = 6.dp)
+                                    .height(4.dp)
+                                    .zIndex(2f)
                                     .clip(RoundedCornerShape(2.dp))
                                     .background(MaterialTheme.colorScheme.primary)
                             )

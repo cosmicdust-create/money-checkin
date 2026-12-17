@@ -1,6 +1,6 @@
 {
-  "versionCode": 3,
-  "versionName": "1.0.2",
-  "releaseNotes": "Bundle full Be Vietnam Pro weights with complete Vietnamese & ₫ glyph support, and fix GitHub 404 update check fallback.",
-  "apkUrl": "https://github.com/cosmicdust-create/money-checkin/releases/latest/download/money-checkin-v1.0.2.apk"
+  "versionCode": 4,
+  "versionName": "1.0.3",
+  "releaseNotes": "Fix drag-and-drop drop zones to cover entire category cards without layout shift and keep ghost pill aligned with finger.",
+  "apkUrl": "https://github.com/cosmicdust-create/money-checkin/releases/latest/download/money-checkin-v1.0.3.apk"
 }

@@ -32,6 +32,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -114,10 +115,18 @@ class CategoryDragState(private val lang: String) {
         }
     }
 
+    fun unregisterCatBounds(catId: String) {
+        catBounds.remove(catId)
+    }
+
     fun registerSubBounds(catId: String, subId: String, coords: LayoutCoordinates) {
         if (coords.isAttached) {
             subBounds[subId] = catId to coords.boundsInRoot()
         }
+    }
+
+    fun unregisterSubBounds(subId: String) {
+        subBounds.remove(subId)
     }
 
     fun startDrag(source: DragSource, initialRootOffset: Offset) {
@@ -240,14 +249,14 @@ class CategoryDragState(private val lang: String) {
                         currentDrop = null
                         return
                     }
-                    val relY = ((pos.y - rect.top) / rect.height.coerceAtLeast(1f)).coerceIn(0f, 1f)
+                    val edgeBand = minOf(rect.height * 0.24f, 68f)
                     currentDrop = when {
-                        relY < 0.27f -> DropTargetMatch(
+                        pos.y - rect.top < edgeBand -> DropTargetMatch(
                             kind = DropTargetKind.CAT_BEFORE,
                             targetCatId = tgtCatId,
                             badgeText = Strings.get(lang, "drag.badgeBefore")
                         )
-                        relY > 0.73f -> DropTargetMatch(
+                        rect.bottom - pos.y < edgeBand -> DropTargetMatch(
                             kind = DropTargetKind.CAT_AFTER,
                             targetCatId = tgtCatId,
                             badgeText = Strings.get(lang, "drag.badgeAfter")
@@ -289,6 +298,9 @@ fun PromoteDropZoneBanner(
 ) {
     val visible = dragState.activeSource is DragSource.Sub
     val highlighted = dragState.currentDrop?.kind == DropTargetKind.PROMOTE
+    LaunchedEffect(visible) {
+        if (!visible) dragState.promoteBounds = null
+    }
     AnimatedVisibility(
         visible = visible,
         enter = fadeIn() + scaleIn(initialScale = 0.94f),
@@ -359,7 +371,7 @@ fun DragGhostOverlay(
             .offset {
                 IntOffset(
                     x = (localOffset.x - 100f).coerceAtLeast(16f).roundToInt(),
-                    y = (localOffset.y - 140f).coerceAtLeast(16f).roundToInt()
+                    y = (localOffset.y - 72f).coerceAtLeast(16f).roundToInt()
                 )
             }
     ) {

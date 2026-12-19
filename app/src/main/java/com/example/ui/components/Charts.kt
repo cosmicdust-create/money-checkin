@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -13,12 +14,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProgressIndicatorDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,7 +33,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.model.ChartType
@@ -46,6 +49,7 @@ data class DonutSlice(
     val color: Color
 )
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun DonutChartCard(
     title: String,
@@ -55,7 +59,7 @@ fun DonutChartCard(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        shape = RoundedCornerShape(24.dp),
+        shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
         tonalElevation = 1.dp,
         modifier = modifier.fillMaxWidth()
@@ -63,7 +67,7 @@ fun DonutChartCard(
         Column(modifier = Modifier.padding(18.dp)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleMediumEmphasized,
                 color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(Modifier.height(14.dp))
@@ -124,9 +128,8 @@ fun DonutChartCard(
                         )
                         Text(
                             text = FormatUtils.formatCurrency(totalAmount),
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            fontWeight = FontWeight.ExtraBold
+                            style = MaterialTheme.typography.titleSmallEmphasized,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
@@ -156,9 +159,8 @@ fun DonutChartCard(
                             Spacer(Modifier.width(8.dp))
                             Text(
                                 text = "${FormatUtils.formatCurrency(slice.amount)} ($pct%)",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                fontWeight = FontWeight.Bold
+                                style = MaterialTheme.typography.labelMediumEmphasized,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -174,6 +176,7 @@ data class CategoryMoMItem(
     val previousSpent: Double
 )
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun CategoryMoMComparisonCard(
     items: List<CategoryMoMItem>,
@@ -187,7 +190,7 @@ fun CategoryMoMComparisonCard(
     )
 
     Surface(
-        shape = RoundedCornerShape(24.dp),
+        shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
         tonalElevation = 1.dp,
         modifier = modifier.fillMaxWidth()
@@ -195,7 +198,7 @@ fun CategoryMoMComparisonCard(
         Column(modifier = Modifier.padding(18.dp)) {
             Text(
                 text = Strings.get(lang, "dashboard.catMoMTitle"),
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleMediumEmphasized,
                 color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(Modifier.height(6.dp))
@@ -253,7 +256,7 @@ fun CategoryMoMComparisonCard(
                             ) {
                                 Text(
                                     text = item.name,
-                                    style = MaterialTheme.typography.titleSmall,
+                                    style = MaterialTheme.typography.titleSmallEmphasized,
                                     color = MaterialTheme.colorScheme.onSurface,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
@@ -261,42 +264,48 @@ fun CategoryMoMComparisonCard(
                                 )
                                 if (deltaText != null) {
                                     Surface(
-                                        shape = RoundedCornerShape(8.dp),
+                                        shape = MaterialTheme.shapes.small,
                                         color = deltaBg
                                     ) {
                                         Text(
                                             text = deltaText,
-                                            style = MaterialTheme.typography.labelSmall,
+                                            style = MaterialTheme.typography.labelSmallEmphasized,
                                             color = deltaFg,
                                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                                         )
                                     }
                                 }
                             }
+                            val currentProgress by animateFloatAsState(
+                                targetValue = (item.currentSpent / maxVal).toFloat().coerceIn(0f, 1f),
+                                animationSpec = ProgressIndicatorDefaults.ProgressAnimationSpec,
+                                label = "mom_cur_${item.name}"
+                            )
+                            val previousProgress by animateFloatAsState(
+                                targetValue = (item.previousSpent / maxVal).toFloat().coerceIn(0f, 1f),
+                                animationSpec = ProgressIndicatorDefaults.ProgressAnimationSpec,
+                                label = "mom_prev_${item.name}"
+                            )
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                LinearProgressIndicator(
-                                    progress = { (item.currentSpent / maxVal).toFloat().coerceIn(0f, 1f) },
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(8.dp)
-                                        .clip(RoundedCornerShape(4.dp)),
+                                LinearWavyProgressIndicator(
+                                    progress = { currentProgress },
+                                    modifier = Modifier.weight(1f),
                                     color = MaterialTheme.colorScheme.primary,
                                     trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
                                 )
                                 Spacer(Modifier.width(8.dp))
                                 Text(
                                     text = FormatUtils.formatCurrency(item.currentSpent),
-                                    style = MaterialTheme.typography.labelSmall,
+                                    style = MaterialTheme.typography.labelSmallEmphasized,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 LinearProgressIndicator(
-                                    progress = { (item.previousSpent / maxVal).toFloat().coerceIn(0f, 1f) },
+                                    progress = { previousProgress },
                                     modifier = Modifier
                                         .weight(1f)
-                                        .height(6.dp)
-                                        .clip(RoundedCornerShape(4.dp)),
+                                        .height(6.dp),
                                     color = MaterialTheme.colorScheme.outline,
                                     trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
                                 )

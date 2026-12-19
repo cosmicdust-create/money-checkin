@@ -1,6 +1,8 @@
 package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -14,6 +16,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -33,7 +36,6 @@ import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.DragIndicator
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.PieChart
@@ -42,17 +44,25 @@ import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.ProgressIndicatorDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -66,7 +76,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -75,7 +87,6 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -99,7 +110,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun HomeScreen(
     snapshot: BudgetSnapshot,
@@ -194,224 +205,242 @@ fun HomeScreen(
         }
     }
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .onGloballyPositioned { coords ->
-                if (coords.isAttached) {
-                    val b = coords.boundsInRoot()
-                    dragState.containerOriginInRoot = coords.positionInRoot()
-                    dragState.containerTopInRoot = b.top
-                    dragState.containerBottomInRoot = b.bottom
-                }
-            }
-    ) {
-        PullToRefreshBox(
-            isRefreshing = isRefreshing,
-            onRefresh = {
-                scope.launch {
-                    isRefreshing = true
-                    delay(350)
-                    isRefreshing = false
-                    onRefreshFeedback()
+    val pullRefreshState = rememberPullToRefreshState()
+
+    Column(modifier = modifier.fillMaxSize()) {
+        TopAppBar(
+            windowInsets = WindowInsets(0, 0, 0, 0),
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
+            title = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(
+                        onClick = onPrevMonth,
+                        shapes = IconButtonDefaults.shapes(),
+                        modifier = Modifier.testTag("home_prev_month_btn")
+                    ) {
+                        Icon(
+                            Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                            contentDescription = Strings.get(lang, "main.prevMonth")
+                        )
+                    }
+                    Text(
+                        text = FormatUtils.formatMonthLabel(activeMonth, lang),
+                        style = MaterialTheme.typography.titleMediumEmphasized,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    IconButton(
+                        onClick = onNextMonth,
+                        enabled = activeMonth < currentMonth,
+                        shapes = IconButtonDefaults.shapes(),
+                        modifier = Modifier.testTag("home_next_month_btn")
+                    ) {
+                        Icon(
+                            Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                            contentDescription = Strings.get(lang, "main.nextMonth")
+                        )
+                    }
                 }
             },
-            modifier = Modifier.fillMaxSize()
-        ) {
-            LazyColumn(
-                state = listState,
-                userScrollEnabled = dragState.activeSource == null,
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                item(key = "month_header") {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            IconButton(
-                                onClick = onPrevMonth,
-                                modifier = Modifier.testTag("home_prev_month_btn")
-                            ) {
-                                Icon(
-                                    Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
-                                    contentDescription = Strings.get(lang, "main.prevMonth")
-                                )
-                            }
-                            Text(
-                                text = FormatUtils.formatMonthLabel(activeMonth, lang),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            IconButton(
-                                onClick = onNextMonth,
-                                enabled = activeMonth < currentMonth,
-                                modifier = Modifier.testTag("home_next_month_btn")
-                            ) {
-                                Icon(
-                                    Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                                    contentDescription = Strings.get(lang, "main.nextMonth")
-                                )
-                            }
-                        }
+            actions = {
+                IconButton(
+                    onClick = onOpenReminderSettings,
+                    shapes = IconButtonDefaults.shapes(),
+                    modifier = Modifier.testTag("home_reminder_bell_btn")
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.NotificationsActive,
+                        contentDescription = Strings.get(lang, "reminder.title"),
+                        tint = if (snapshot.prefs.reminder.enabled) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                IconButton(
+                    onClick = onOpenCategoryManager,
+                    shapes = IconButtonDefaults.shapes(),
+                    modifier = Modifier.testTag("home_manage_categories_btn")
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Tune,
+                        contentDescription = Strings.get(lang, "context.manage")
+                    )
+                }
+            }
+        )
 
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            IconButton(
-                                onClick = onOpenReminderSettings,
-                                modifier = Modifier.testTag("home_reminder_bell_btn")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.NotificationsActive,
-                                    contentDescription = Strings.get(lang, "reminder.title"),
-                                    tint = if (snapshot.prefs.reminder.enabled) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            IconButton(
-                                onClick = onOpenCategoryManager,
-                                modifier = Modifier.testTag("home_manage_categories_btn")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Tune,
-                                    contentDescription = Strings.get(lang, "context.manage")
-                                )
-                            }
-                        }
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .onGloballyPositioned { coords ->
+                    if (coords.isAttached) {
+                        val b = coords.boundsInRoot()
+                        dragState.containerOriginInRoot = coords.positionInRoot()
+                        dragState.containerTopInRoot = b.top
+                        dragState.containerBottomInRoot = b.bottom
                     }
                 }
-
-                if (isViewingPast) {
-                    item(key = "past_month_banner") {
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = MaterialTheme.colorScheme.secondaryContainer,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically
+        ) {
+            PullToRefreshBox(
+                state = pullRefreshState,
+                isRefreshing = isRefreshing,
+                onRefresh = {
+                    scope.launch {
+                        isRefreshing = true
+                        delay(450)
+                        isRefreshing = false
+                        onRefreshFeedback()
+                    }
+                },
+                indicator = {
+                    PullToRefreshDefaults.LoadingIndicator(
+                        state = pullRefreshState,
+                        isRefreshing = isRefreshing,
+                        modifier = Modifier.align(Alignment.TopCenter)
+                    )
+                },
+                modifier = Modifier.fillMaxSize()
+            ) {
+                LazyColumn(
+                    state = listState,
+                    userScrollEnabled = dragState.activeSource == null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    if (isViewingPast) {
+                        item(key = "past_month_banner") {
+                            Surface(
+                                shape = MaterialTheme.shapes.large,
+                                color = MaterialTheme.colorScheme.secondaryContainer,
+                                modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text(
-                                    text = "${Strings.get(lang, "main.viewingMonth")}: ${FormatUtils.formatMonthLabel(activeMonth, lang)}",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                TextButton(onClick = onBackToCurrent) {
-                                    Text(Strings.get(lang, "main.backToCurrent"))
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "${Strings.get(lang, "main.viewingMonth")}: ${FormatUtils.formatMonthLabel(activeMonth, lang)}",
+                                        style = MaterialTheme.typography.labelLargeEmphasized,
+                                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    TextButton(
+                                        onClick = onBackToCurrent,
+                                        shapes = ButtonDefaults.shapes()
+                                    ) {
+                                        Text(Strings.get(lang, "main.backToCurrent"))
+                                    }
                                 }
                             }
                         }
                     }
-                }
 
-                item(key = "hero_card") {
-                    Surface(
-                        shape = RoundedCornerShape(28.dp),
-                        tonalElevation = 2.dp,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .combinedClickable(
-                                onClick = {},
-                                onDoubleClick = onOpenDashboard
-                            )
-                            .testTag("home_hero_card")
-                    ) {
-                        Column(
+                    item(key = "hero_card") {
+                        Surface(
+                            shape = MaterialTheme.shapes.extraLarge,
+                            tonalElevation = 2.dp,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(Brush.linearGradient(semantic.heroGradient))
-                                .padding(20.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text(
-                                    text = Strings.get(lang, "main.totalSpent"),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                .combinedClickable(
+                                    onClick = {},
+                                    onDoubleClick = onOpenDashboard
                                 )
-                                IconButton(
-                                    onClick = onOpenDashboard,
-                                    modifier = Modifier.testTag("home_hero_dashboard_btn")
-                                ) {
-                                    Icon(
-                                        Icons.Rounded.PieChart,
-                                        contentDescription = Strings.get(lang, "nav.dashboard"),
-                                        tint = MaterialTheme.colorScheme.primary
-                                    )
-                                }
-                            }
-
-                            Text(
-                                text = FormatUtils.formatCurrency(totalSpent),
-                                style = MaterialTheme.typography.displaySmall,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                .testTag("home_hero_card")
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(Brush.linearGradient(semantic.heroGradient))
+                                    .padding(20.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                if (monthIncome != null && monthIncome > 0.0) {
-                                    val remaining = monthIncome - totalSpent
-                                    Column {
-                                        Text(
-                                            text = if (remaining >= 0) Strings.get(lang, "main.remaining")
-                                            else Strings.get(lang, "main.overLimit"),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                        Text(
-                                            text = FormatUtils.formatCurrency(abs(remaining)),
-                                            style = MaterialTheme.typography.titleMedium,
-                                            color = if (remaining >= 0) semantic.success else MaterialTheme.colorScheme.error,
-                                            fontWeight = FontWeight.ExtraBold
-                                        )
-                                    }
-                                } else {
-                                    Spacer(Modifier.width(1.dp))
-                                }
-
-                                if (!isViewingPast) {
-                                    FilledTonalButton(
-                                        onClick = onOpenIncome,
-                                        shape = RoundedCornerShape(14.dp),
-                                        modifier = Modifier.testTag("home_income_btn")
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        text = Strings.get(lang, "main.totalSpent"),
+                                        style = MaterialTheme.typography.labelLargeEmphasized,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    IconButton(
+                                        onClick = onOpenDashboard,
+                                        shapes = IconButtonDefaults.shapes(),
+                                        modifier = Modifier.testTag("home_hero_dashboard_btn")
                                     ) {
                                         Icon(
-                                            Icons.Rounded.AccountBalanceWallet,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(18.dp)
+                                            Icons.Rounded.PieChart,
+                                            contentDescription = Strings.get(lang, "nav.dashboard"),
+                                            tint = MaterialTheme.colorScheme.primary
                                         )
-                                        Spacer(Modifier.width(6.dp))
-                                        Text(
-                                            text = if (monthIncome != null && monthIncome > 0.0) {
-                                                "${Strings.get(lang, "main.editIncomePrompt")} (${FormatUtils.formatCurrency(monthIncome)})"
-                                            } else {
-                                                Strings.get(lang, "main.setIncomePrompt")
-                                            },
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
+                                    }
+                                }
+
+                                Text(
+                                    text = FormatUtils.formatCurrency(totalSpent),
+                                    style = MaterialTheme.typography.displaySmallEmphasized,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    if (monthIncome != null && monthIncome > 0.0) {
+                                        val remaining = monthIncome - totalSpent
+                                        Column {
+                                            Text(
+                                                text = if (remaining >= 0) Strings.get(lang, "main.remaining")
+                                                else Strings.get(lang, "main.overLimit"),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                            Text(
+                                                text = FormatUtils.formatCurrency(abs(remaining)),
+                                                style = MaterialTheme.typography.titleMediumEmphasized,
+                                                color = if (remaining >= 0) semantic.success else MaterialTheme.colorScheme.error
+                                            )
+                                        }
+                                    } else {
+                                        Spacer(Modifier.width(1.dp))
+                                    }
+
+                                    if (!isViewingPast) {
+                                        FilledTonalButton(
+                                            onClick = onOpenIncome,
+                                            shapes = ButtonDefaults.shapes(),
+                                            modifier = Modifier.testTag("home_income_btn")
+                                        ) {
+                                            Icon(
+                                                Icons.Rounded.AccountBalanceWallet,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                            Spacer(Modifier.width(6.dp))
+                                            Text(
+                                                text = if (monthIncome != null && monthIncome > 0.0) {
+                                                    "${Strings.get(lang, "main.editIncomePrompt")} (${FormatUtils.formatCurrency(monthIncome)})"
+                                                } else {
+                                                    Strings.get(lang, "main.setIncomePrompt")
+                                                },
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
                                     }
                                 }
                             }
                         }
                     }
-                }
 
                 if (showPctWarning) {
                     item(key = "pct_warning") {
                         Surface(
-                            shape = RoundedCornerShape(20.dp),
+                            shape = MaterialTheme.shapes.largeIncreased,
                             color = semantic.warningContainer,
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -431,15 +460,21 @@ fun HomeScreen(
                                     Text(
                                         text = Strings.get(lang, "main.percentWarnTitle")
                                             .replace("{pct}", activePctSum.toInt().toString()),
-                                        style = MaterialTheme.typography.titleSmall,
+                                        style = MaterialTheme.typography.titleSmallEmphasized,
                                         color = semantic.onWarningContainer
                                     )
                                 }
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    OutlinedButton(onClick = onOpenAutoBudget) {
+                                    OutlinedButton(
+                                        onClick = onOpenAutoBudget,
+                                        shapes = ButtonDefaults.shapes()
+                                    ) {
                                         Text(Strings.get(lang, "main.percentWarnBtn"))
                                     }
-                                    Button(onClick = onAutoBalanceLargest) {
+                                    Button(
+                                        onClick = onAutoBalanceLargest,
+                                        shapes = ButtonDefaults.shapes()
+                                    ) {
                                         Text(Strings.get(lang, "main.percentAutoFix"))
                                     }
                                 }
@@ -451,7 +486,7 @@ fun HomeScreen(
                 if (showOverspendIncome) {
                     item(key = "overspend_warning") {
                         Surface(
-                            shape = RoundedCornerShape(20.dp),
+                            shape = MaterialTheme.shapes.largeIncreased,
                             color = MaterialTheme.colorScheme.errorContainer,
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -470,16 +505,20 @@ fun HomeScreen(
                                     )
                                     Text(
                                         text = "${Strings.get(lang, "overspend.incomeWarning")} (${Strings.get(lang, "overspend.exceeded")} ${FormatUtils.formatCurrency(totalSpent - (monthIncome ?: 0.0))})",
-                                        style = MaterialTheme.typography.titleSmall,
+                                        style = MaterialTheme.typography.titleSmallEmphasized,
                                         color = MaterialTheme.colorScheme.onErrorContainer
                                     )
                                 }
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    OutlinedButton(onClick = onOpenIncome) {
+                                    OutlinedButton(
+                                        onClick = onOpenIncome,
+                                        shapes = ButtonDefaults.shapes()
+                                    ) {
                                         Text(Strings.get(lang, "overspend.addIncome"))
                                     }
                                     Button(
                                         onClick = onOpenHistory,
+                                        shapes = ButtonDefaults.shapes(),
                                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                                     ) {
                                         Text(Strings.get(lang, "overspend.reviewSpending"))
@@ -493,7 +532,7 @@ fun HomeScreen(
                 if (catsWithSubs.isEmpty()) {
                     item(key = "empty_categories") {
                         Surface(
-                            shape = RoundedCornerShape(24.dp),
+                            shape = MaterialTheme.shapes.extraLarge,
                             color = MaterialTheme.colorScheme.surfaceContainerLow,
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -504,7 +543,7 @@ fun HomeScreen(
                             ) {
                                 Text(
                                     text = Strings.get(lang, "main.noCategories"),
-                                    style = MaterialTheme.typography.titleMedium
+                                    style = MaterialTheme.typography.titleMediumEmphasized
                                 )
                                 Text(
                                     text = Strings.get(lang, "main.noCategoriesHint"),
@@ -513,6 +552,7 @@ fun HomeScreen(
                                 )
                                 Button(
                                     onClick = onOpenCategoryManager,
+                                    shapes = ButtonDefaults.shapes(),
                                     modifier = Modifier.testTag("home_add_first_category_btn")
                                 ) {
                                     Icon(Icons.Rounded.Add, contentDescription = null)
@@ -552,10 +592,10 @@ fun HomeScreen(
                                 )
                                 OutlinedButton(
                                     onClick = onOpenCategoryManager,
-                                    shape = RoundedCornerShape(18.dp),
+                                    shapes = ButtonDefaults.shapes(),
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(50.dp)
+                                        .height(ButtonDefaults.MediumContainerHeight)
                                 ) {
                                     Icon(Icons.Rounded.Tune, contentDescription = null)
                                     Spacer(Modifier.width(8.dp))
@@ -568,17 +608,18 @@ fun HomeScreen(
             }
         }
 
-        // Promote drop zone pinned at top while dragging a sub-category
-        PromoteDropZoneBanner(
-            dragState = dragState,
-            lang = lang,
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .padding(horizontal = 16.dp, vertical = 10.dp)
-        )
+            // Promote drop zone pinned at top while dragging a sub-category
+            PromoteDropZoneBanner(
+                dragState = dragState,
+                lang = lang,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
+            )
 
-        // Floating drag ghost pill
-        DragGhostOverlay(dragState = dragState, lang = lang)
+            // Floating drag ghost pill
+            DragGhostOverlay(dragState = dragState, lang = lang)
+        }
     }
 
     pendingNestPair?.let { (srcCat, tgtCat) ->
@@ -596,7 +637,7 @@ fun HomeScreen(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun CategoryCard(
     item: CategoryWithSubs,
@@ -628,6 +669,11 @@ private fun CategoryCard(
         dropMatch.targetCatId == cat.id
 
     var headerCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "cat_chevron_${cat.id}"
+    )
 
     DisposableEffect(cat.id, canDrag) {
         onDispose { dragState.unregisterCatBounds(cat.id) }
@@ -635,7 +681,7 @@ private fun CategoryCard(
 
     Box(modifier = Modifier.fillMaxWidth()) {
         Surface(
-            shape = RoundedCornerShape(24.dp),
+            shape = MaterialTheme.shapes.extraLarge,
             color = if (isDropCenter) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
             else MaterialTheme.colorScheme.surfaceContainerLowest,
             border = if (isDropCenter) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
@@ -647,7 +693,11 @@ private fun CategoryCard(
                     if (canDrag) dragState.registerCatBounds(cat.id, coords)
                 }
         ) {
-            Column(modifier = Modifier.padding(16.dp)) {
+            Column(
+                modifier = Modifier
+                    .padding(16.dp)
+                    .animateContentSize(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec())
+            ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -706,21 +756,21 @@ private fun CategoryCard(
                         ) {
                             Text(
                                 text = cat.displayName(lang),
-                                style = MaterialTheme.typography.titleMedium,
+                                style = MaterialTheme.typography.titleMediumEmphasized,
                                 color = MaterialTheme.colorScheme.onSurface,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             if (limit != null && limit > 0.0) {
                                 Surface(
-                                    shape = RoundedCornerShape(8.dp),
+                                    shape = MaterialTheme.shapes.small,
                                     color = if (cat.limitAuto) MaterialTheme.colorScheme.primaryContainer
                                     else MaterialTheme.colorScheme.surfaceContainerHigh
                                 ) {
                                     Text(
                                         text = if (cat.limitAuto) "${Strings.get(lang, "main.autoLimit")} ${cat.percentage.toInt()}%"
                                         else Strings.get(lang, "main.manualLimit"),
-                                        style = MaterialTheme.typography.labelSmall,
+                                        style = MaterialTheme.typography.labelSmallEmphasized,
                                         color = if (cat.limitAuto) MaterialTheme.colorScheme.onPrimaryContainer
                                         else MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -736,9 +786,8 @@ private fun CategoryCard(
                         ) {
                             Text(
                                 text = FormatUtils.formatCurrency(spent),
-                                style = MaterialTheme.typography.titleSmall,
-                                color = if (overLimit) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.ExtraBold
+                                style = MaterialTheme.typography.titleSmallEmphasized,
+                                color = if (overLimit) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                             )
                             if (limit != null && limit > 0.0) {
                                 Text(
@@ -752,7 +801,8 @@ private fun CategoryCard(
 
                     if (!isViewingPast && entryMethod == EntryMethod.PLUS) {
                         IconButton(
-                            onClick = { onPlusClick(item.subcategories.firstOrNull()?.id) }
+                            onClick = { onPlusClick(item.subcategories.firstOrNull()?.id) },
+                            shapes = IconButtonDefaults.shapes()
                         ) {
                             Box(
                                 modifier = Modifier
@@ -771,7 +821,10 @@ private fun CategoryCard(
                     }
 
                     if (!isViewingPast) {
-                        IconButton(onClick = onOpenCatLimit) {
+                        IconButton(
+                            onClick = onOpenCatLimit,
+                            shapes = IconButtonDefaults.shapes()
+                        ) {
                             Icon(
                                 Icons.Rounded.Edit,
                                 contentDescription = Strings.get(lang, "context.setLimit"),
@@ -781,23 +834,28 @@ private fun CategoryCard(
                         }
                     }
 
-                    IconButton(onClick = onToggleExpand) {
+                    IconButton(
+                        onClick = onToggleExpand,
+                        shapes = IconButtonDefaults.shapes()
+                    ) {
                         Icon(
-                            if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                            contentDescription = null
+                            Icons.Rounded.ExpandMore,
+                            contentDescription = null,
+                            modifier = Modifier.rotate(chevronRotation)
                         )
                     }
                 }
 
                 if (limit != null && limit > 0.0) {
-                    Spacer(Modifier.height(8.dp))
-                    val progress = (spent / limit).toFloat().coerceIn(0f, 1f)
-                    LinearProgressIndicator(
-                        progress = { progress },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(8.dp)
-                            .clip(RoundedCornerShape(4.dp)),
+                    Spacer(Modifier.height(10.dp))
+                    val animatedProgress by animateFloatAsState(
+                        targetValue = (spent / limit).toFloat().coerceIn(0f, 1f),
+                        animationSpec = ProgressIndicatorDefaults.ProgressAnimationSpec,
+                        label = "cat_progress_${cat.id}"
+                    )
+                    LinearWavyProgressIndicator(
+                        progress = { animatedProgress },
+                        modifier = Modifier.fillMaxWidth(),
                         color = if (overLimit) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                         trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
                     )
@@ -805,7 +863,7 @@ private fun CategoryCard(
                         Spacer(Modifier.height(4.dp))
                         Text(
                             text = "${Strings.get(lang, "main.exceeded")} ${FormatUtils.formatCurrency(spent - limit)}",
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelSmallEmphasized,
                             color = MaterialTheme.colorScheme.error
                         )
                     }
@@ -833,7 +891,7 @@ private fun CategoryCard(
 
                                 Box(modifier = Modifier.fillMaxWidth()) {
                                     Surface(
-                                        shape = RoundedCornerShape(14.dp),
+                                        shape = MaterialTheme.shapes.large,
                                         color = if (subDropBlocked) MaterialTheme.colorScheme.errorContainer
                                         else MaterialTheme.colorScheme.surfaceContainerLow,
                                         border = if (subDropBlocked) BorderStroke(1.5.dp, MaterialTheme.colorScheme.error) else null,
@@ -886,8 +944,7 @@ private fun CategoryCard(
                                             ) {
                                                 Text(
                                                     text = sub.displayName(lang),
-                                                    style = MaterialTheme.typography.bodyMedium,
-                                                    fontWeight = FontWeight.Medium,
+                                                    style = MaterialTheme.typography.bodyMediumEmphasized,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis,
                                                     modifier = Modifier.weight(1f)
@@ -899,13 +956,16 @@ private fun CategoryCard(
                                                     } else {
                                                         FormatUtils.formatCurrency(subSpent)
                                                     },
-                                                    style = MaterialTheme.typography.labelLarge,
+                                                    style = MaterialTheme.typography.labelLargeEmphasized,
                                                     color = if (subOver) MaterialTheme.colorScheme.error
                                                     else if (subSpent > 0.0) semantic.success
                                                     else MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
                                                 if (!isViewingPast) {
-                                                    IconButton(onClick = { onOpenSubLimit(sub) }) {
+                                                    IconButton(
+                                                        onClick = { onOpenSubLimit(sub) },
+                                                        shapes = IconButtonDefaults.shapes()
+                                                    ) {
                                                         Icon(
                                                             Icons.Rounded.Edit,
                                                             contentDescription = Strings.get(lang, "context.setLimit"),
@@ -915,7 +975,10 @@ private fun CategoryCard(
                                                     }
                                                 }
                                                 if (!isViewingPast && entryMethod == EntryMethod.PLUS) {
-                                                    IconButton(onClick = { onPlusClick(sub.id) }) {
+                                                    IconButton(
+                                                        onClick = { onPlusClick(sub.id) },
+                                                        shapes = IconButtonDefaults.shapes()
+                                                    ) {
                                                         Icon(
                                                             Icons.Rounded.Add,
                                                             contentDescription = Strings.get(lang, "fab.spend"),
@@ -930,8 +993,7 @@ private fun CategoryCard(
                                                     progress = { (subSpent / subLimit).toFloat().coerceIn(0f, 1f) },
                                                     modifier = Modifier
                                                         .fillMaxWidth()
-                                                        .height(5.dp)
-                                                        .clip(RoundedCornerShape(3.dp)),
+                                                        .height(6.dp),
                                                     color = if (subOver) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.secondary,
                                                     trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
                                                 )

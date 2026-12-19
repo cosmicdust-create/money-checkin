@@ -1,5 +1,10 @@
 package com.example.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,42 +19,62 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.MenuOpen
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.PieChart
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.PieChart
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ContainedLoadingIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.MediumFloatingActionButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ShortNavigationBar
+import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.WideNavigationRail
+import androidx.compose.material3.WideNavigationRailItem
+import androidx.compose.material3.WideNavigationRailValue
+import androidx.compose.material3.rememberWideNavigationRailState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.model.AppTab
@@ -73,6 +98,16 @@ import com.example.viewmodel.ActiveSheet
 import com.example.viewmodel.BudgetSnapshot
 import com.example.viewmodel.BudgetUiState
 import com.example.viewmodel.MainViewModel
+import kotlinx.coroutines.launch
+
+private data class NavDestination(
+    val tab: AppTab,
+    val selectedIcon: ImageVector,
+    val unselectedIcon: ImageVector,
+    val label: String
+)
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 @Composable
 fun MoneyCheckInApp(
@@ -98,7 +133,7 @@ fun MoneyCheckInApp(
     when (val state = uiState) {
         is BudgetUiState.Loading -> {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
+                ContainedLoadingIndicator()
             }
         }
         is BudgetUiState.Error -> {
@@ -117,7 +152,10 @@ fun MoneyCheckInApp(
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.error
                     )
-                    Button(onClick = onSignOut) {
+                    Button(
+                        onClick = onSignOut,
+                        shapes = ButtonDefaults.shapes()
+                    ) {
                         Text("Sign out")
                     }
                 }
@@ -191,20 +229,20 @@ fun MoneyCheckInApp(
                                 if (isDownloadingUpdate) {
                                     if (updateDownloadProgress != null) {
                                         val pct = ((updateDownloadProgress ?: 0f) * 100).toInt().coerceIn(0, 100)
-                                        LinearProgressIndicator(
+                                        LinearWavyProgressIndicator(
                                             progress = { (updateDownloadProgress ?: 0f).coerceIn(0f, 1f) },
                                             modifier = Modifier.fillMaxWidth()
                                         )
                                         Text(
                                             Strings.get(lang, "updates.downloadingPct").replace("{pct}", pct.toString()),
-                                            style = MaterialTheme.typography.bodySmall,
+                                            style = MaterialTheme.typography.bodySmallEmphasized,
                                             color = MaterialTheme.colorScheme.primary
                                         )
                                     } else {
-                                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                                        LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth())
                                         Text(
                                             Strings.get(lang, "updates.downloading"),
-                                            style = MaterialTheme.typography.bodySmall,
+                                            style = MaterialTheme.typography.bodySmallEmphasized,
                                             color = MaterialTheme.colorScheme.primary
                                         )
                                     }
@@ -220,6 +258,7 @@ fun MoneyCheckInApp(
                         confirmButton = {
                             Button(
                                 enabled = !isDownloadingUpdate,
+                                shapes = ButtonDefaults.shapes(),
                                 onClick = {
                                     if (pendingApkFile != null) {
                                         viewModel.installDownloadedApk(lang)
@@ -228,16 +267,18 @@ fun MoneyCheckInApp(
                                     }
                                 }
                             ) {
-                                Icon(Icons.Rounded.SystemUpdate, contentDescription = null)
+                                Icon(Icons.Rounded.SystemUpdate, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
                                 Text(
-                                    if (pendingApkFile != null) " ${Strings.get(lang, "updates.installReadyBtn")}"
-                                    else " ${Strings.get(lang, "updates.downloadBtn")}"
+                                    if (pendingApkFile != null) Strings.get(lang, "updates.installReadyBtn")
+                                    else Strings.get(lang, "updates.downloadBtn")
                                 )
                             }
                         },
                         dismissButton = {
                             TextButton(
                                 enabled = !isDownloadingUpdate,
+                                shapes = ButtonDefaults.shapes(),
                                 onClick = { viewModel.dismissUpdateBanner() }
                             ) {
                                 Text(Strings.get(lang, "modal.close"))
@@ -250,6 +291,7 @@ fun MoneyCheckInApp(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun MainAuthenticatedScaffold(
     snapshot: BudgetSnapshot,
@@ -270,12 +312,14 @@ private fun MainAuthenticatedScaffold(
     val lang = snapshot.prefs.language
     val currentMonth = snapshot.effectiveMonth()
     val activeMonth = viewingMonth?.takeIf { it.isNotBlank() && it <= currentMonth } ?: currentMonth
+    val railState = rememberWideNavigationRailState()
+    val scope = rememberCoroutineScope()
 
     val navItems = listOf(
-        Triple(AppTab.MAIN, Icons.Rounded.Home, Strings.get(lang, "nav.main")),
-        Triple(AppTab.DASHBOARD, Icons.Rounded.PieChart, Strings.get(lang, "nav.dashboard")),
-        Triple(AppTab.HISTORY, Icons.Rounded.History, Strings.get(lang, "nav.history")),
-        Triple(AppTab.SETTINGS, Icons.Rounded.Settings, Strings.get(lang, "nav.settings"))
+        NavDestination(AppTab.MAIN, Icons.Rounded.Home, Icons.Outlined.Home, Strings.get(lang, "nav.main")),
+        NavDestination(AppTab.DASHBOARD, Icons.Rounded.PieChart, Icons.Outlined.PieChart, Strings.get(lang, "nav.dashboard")),
+        NavDestination(AppTab.HISTORY, Icons.Rounded.History, Icons.Outlined.History, Strings.get(lang, "nav.history")),
+        NavDestination(AppTab.SETTINGS, Icons.Rounded.Settings, Icons.Outlined.Settings, Strings.get(lang, "nav.settings"))
     )
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -289,27 +333,45 @@ private fun MainAuthenticatedScaffold(
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
             bottomBar = {
                 if (!useRail) {
-                    NavigationBar {
-                        navItems.forEach { (tab, icon, label) ->
-                            NavigationBarItem(
-                                selected = selectedTab == tab,
-                                onClick = { viewModel.selectTab(tab) },
-                                icon = { Icon(icon, contentDescription = label) },
-                                label = { Text(label) },
-                                modifier = Modifier.testTag("nav_${tab.name.lowercase()}")
+                    ShortNavigationBar {
+                        navItems.forEach { item ->
+                            val isSelected = selectedTab == item.tab
+                            ShortNavigationBarItem(
+                                selected = isSelected,
+                                onClick = { viewModel.selectTab(item.tab) },
+                                icon = {
+                                    Icon(
+                                        if (isSelected) item.selectedIcon else item.unselectedIcon,
+                                        contentDescription = item.label
+                                    )
+                                },
+                                label = { Text(item.label) },
+                                modifier = Modifier.testTag("nav_${item.tab.name.lowercase()}")
                             )
                         }
                     }
                 }
             },
             floatingActionButton = {
-                if (showFab && !useRail) {
+                AnimatedVisibility(
+                    visible = showFab && !useRail,
+                    enter = scaleIn(animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()) +
+                        fadeIn(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()),
+                    exit = scaleOut(animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()) +
+                        fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec())
+                ) {
                     ExtendedFloatingActionButton(
                         onClick = { viewModel.openSheet(ActiveSheet.AddSpending()) },
                         icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
-                        text = { Text(Strings.get(lang, "fab.spend")) },
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                        text = {
+                            Text(
+                                text = Strings.get(lang, "fab.spend"),
+                                style = MaterialTheme.typography.labelLargeEmphasized
+                            )
+                        },
+                        shape = MaterialTheme.shapes.large,
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.testTag("fab_spend")
                     )
                 }
@@ -321,30 +383,77 @@ private fun MainAuthenticatedScaffold(
                     .padding(innerPadding)
             ) {
                 if (useRail) {
-                    NavigationRail(
+                    val railExpanded = railState.targetValue == WideNavigationRailValue.Expanded
+                    WideNavigationRail(
+                        state = railState,
                         modifier = Modifier.fillMaxHeight(),
                         header = {
-                            if (showFab) {
-                                ExtendedFloatingActionButton(
-                                    onClick = { viewModel.openSheet(ActiveSheet.AddSpending()) },
-                                    icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
-                                    text = { Text(Strings.get(lang, "fab.spend")) },
-                                    modifier = Modifier
-                                        .padding(horizontal = 8.dp, vertical = 12.dp)
-                                        .testTag("fab_spend_rail")
-                                )
-                            } else {
-                                Spacer(Modifier.height(12.dp))
+                            Column(
+                                horizontalAlignment = if (railExpanded) Alignment.Start else Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                            ) {
+                                IconButton(
+                                    onClick = {
+                                        scope.launch {
+                                            if (railExpanded) railState.collapse() else railState.expand()
+                                        }
+                                    },
+                                    shapes = IconButtonDefaults.shapes(),
+                                    modifier = Modifier.semantics {
+                                        stateDescription = if (railExpanded) "Expanded" else "Collapsed"
+                                    }
+                                ) {
+                                    Icon(
+                                        imageVector = if (railExpanded) Icons.AutoMirrored.Rounded.MenuOpen else Icons.Rounded.Menu,
+                                        contentDescription = if (railExpanded) "Collapse navigation" else "Expand navigation"
+                                    )
+                                }
+                                if (showFab) {
+                                    if (railExpanded) {
+                                        ExtendedFloatingActionButton(
+                                            onClick = { viewModel.openSheet(ActiveSheet.AddSpending()) },
+                                            icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
+                                            text = { Text(Strings.get(lang, "fab.spend")) },
+                                            shape = MaterialTheme.shapes.large,
+                                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            modifier = Modifier.testTag("fab_spend_rail")
+                                        )
+                                    } else {
+                                        MediumFloatingActionButton(
+                                            onClick = { viewModel.openSheet(ActiveSheet.AddSpending()) },
+                                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            modifier = Modifier.testTag("fab_spend_rail")
+                                        ) {
+                                            Icon(
+                                                Icons.Rounded.Add,
+                                                contentDescription = Strings.get(lang, "fab.spend"),
+                                                modifier = Modifier.size(FloatingActionButtonDefaults.MediumIconSize)
+                                            )
+                                        }
+                                    }
+                                } else {
+                                    Spacer(Modifier.height(12.dp))
+                                }
                             }
                         }
                     ) {
-                        navItems.forEach { (tab, icon, label) ->
-                            NavigationRailItem(
-                                selected = selectedTab == tab,
-                                onClick = { viewModel.selectTab(tab) },
-                                icon = { Icon(icon, contentDescription = label) },
-                                label = { Text(label) },
-                                modifier = Modifier.testTag("rail_${tab.name.lowercase()}")
+                        navItems.forEach { item ->
+                            val isSelected = selectedTab == item.tab
+                            WideNavigationRailItem(
+                                railExpanded = railExpanded,
+                                selected = isSelected,
+                                onClick = { viewModel.selectTab(item.tab) },
+                                icon = {
+                                    Icon(
+                                        if (isSelected) item.selectedIcon else item.unselectedIcon,
+                                        contentDescription = item.label
+                                    )
+                                },
+                                label = { Text(item.label) },
+                                modifier = Modifier.testTag("rail_${item.tab.name.lowercase()}")
                             )
                         }
                     }

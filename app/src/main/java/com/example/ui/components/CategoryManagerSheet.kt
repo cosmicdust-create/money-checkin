@@ -1,6 +1,13 @@
 package com.example.ui.components
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -12,6 +19,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -26,7 +34,6 @@ import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.DragHandle
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.NorthEast
@@ -34,21 +41,23 @@ import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.SubdirectoryArrowRight
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -61,6 +70,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -69,7 +79,6 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.example.model.CategoryDoc
@@ -79,7 +88,7 @@ import com.example.util.Strings
 import com.example.viewmodel.BudgetSnapshot
 import kotlinx.coroutines.delay
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun CategoryManagerSheet(
     snapshot: BudgetSnapshot,
@@ -189,7 +198,10 @@ fun CategoryManagerSheet(
                     .padding(bottom = 28.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text(Strings.get(lang, "context.manage"), style = MaterialTheme.typography.titleLarge)
+                Text(
+                    Strings.get(lang, "context.manage"),
+                    style = MaterialTheme.typography.headlineSmallEmphasized
+                )
 
                 PromoteDropZoneBanner(
                     dragState = dragState,
@@ -206,7 +218,7 @@ fun CategoryManagerSheet(
                         onValueChange = { newCatName = it.take(60) },
                         label = { Text(Strings.get(lang, "category.addCategory")) },
                         singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = MaterialTheme.shapes.large,
                         modifier = Modifier.weight(1f)
                     )
                     Button(
@@ -217,9 +229,9 @@ fun CategoryManagerSheet(
                                 newCatName = ""
                             }
                         },
-                        shape = RoundedCornerShape(14.dp),
+                        shapes = ButtonDefaults.shapes(),
                         modifier = Modifier
-                            .height(52.dp)
+                            .heightIn(min = 52.dp)
                             .testTag("add_category_confirm_btn")
                     ) {
                         Icon(Icons.Rounded.Add, contentDescription = Strings.get(lang, "category.addCategory"))
@@ -245,7 +257,7 @@ fun CategoryManagerSheet(
 
                     Box(modifier = Modifier.fillMaxWidth()) {
                         Surface(
-                            shape = RoundedCornerShape(18.dp),
+                            shape = MaterialTheme.shapes.largeIncreased,
                             color = if (isDropCenter) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
                             else MaterialTheme.colorScheme.surfaceContainerLow,
                             border = if (isDropCenter) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
@@ -303,8 +315,7 @@ fun CategoryManagerSheet(
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             text = cat.displayName(lang),
-                                            style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = FontWeight.Bold
+                                            style = MaterialTheme.typography.titleSmallEmphasized
                                         )
                                         Text(
                                             text = "${subs.size} ${Strings.get(lang, "main.subcategoriesCount")}" +
@@ -315,17 +326,22 @@ fun CategoryManagerSheet(
                                     }
                                     IconButton(
                                         onClick = { onMoveCategoryStep(activeCats, cIdx, -1) },
-                                        enabled = cIdx > 0
+                                        enabled = cIdx > 0,
+                                        shapes = IconButtonDefaults.shapes()
                                     ) {
                                         Icon(Icons.Rounded.ArrowUpward, contentDescription = Strings.get(lang, "context.moveUp"))
                                     }
                                     IconButton(
                                         onClick = { onMoveCategoryStep(activeCats, cIdx, 1) },
-                                        enabled = cIdx < activeCats.lastIndex
+                                        enabled = cIdx < activeCats.lastIndex,
+                                        shapes = IconButtonDefaults.shapes()
                                     ) {
                                         Icon(Icons.Rounded.ArrowDownward, contentDescription = Strings.get(lang, "context.moveDown"))
                                     }
-                                    IconButton(onClick = { menuOpen = true }) {
+                                    IconButton(
+                                        onClick = { menuOpen = true },
+                                        shapes = IconButtonDefaults.shapes()
+                                    ) {
                                         Icon(Icons.Rounded.MoreVert, contentDescription = Strings.get(lang, "context.manage"))
                                         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                                             DropdownMenuItem(
@@ -374,7 +390,7 @@ fun CategoryManagerSheet(
 
                                         Box(modifier = Modifier.fillMaxWidth()) {
                                             Surface(
-                                                shape = RoundedCornerShape(12.dp),
+                                                shape = MaterialTheme.shapes.medium,
                                                 color = if (subDropBlocked) MaterialTheme.colorScheme.errorContainer
                                                 else MaterialTheme.colorScheme.surfaceContainerLow,
                                                 border = if (subDropBlocked) BorderStroke(1.5.dp, MaterialTheme.colorScheme.error) else null,
@@ -429,7 +445,10 @@ fun CategoryManagerSheet(
                                                     }
 
                                                     Column(modifier = Modifier.weight(1f)) {
-                                                        Text(sub.displayName(lang), style = MaterialTheme.typography.bodyMedium)
+                                                        Text(
+                                                            sub.displayName(lang),
+                                                            style = MaterialTheme.typography.bodyMediumEmphasized
+                                                        )
                                                         sub.limitAmount?.let { lim ->
                                                             Text(
                                                                 "${Strings.get(lang, "main.limit")}: ${FormatUtils.formatCurrency(lim)}",
@@ -440,17 +459,22 @@ fun CategoryManagerSheet(
                                                     }
                                                     IconButton(
                                                         onClick = { onMoveSubcategoryStep(subs, sIdx, -1) },
-                                                        enabled = sIdx > 0
+                                                        enabled = sIdx > 0,
+                                                        shapes = IconButtonDefaults.shapes()
                                                     ) {
                                                         Icon(Icons.Rounded.ArrowUpward, contentDescription = Strings.get(lang, "context.moveUp"))
                                                     }
                                                     IconButton(
                                                         onClick = { onMoveSubcategoryStep(subs, sIdx, 1) },
-                                                        enabled = sIdx < subs.lastIndex
+                                                        enabled = sIdx < subs.lastIndex,
+                                                        shapes = IconButtonDefaults.shapes()
                                                     ) {
                                                         Icon(Icons.Rounded.ArrowDownward, contentDescription = Strings.get(lang, "context.moveDown"))
                                                     }
-                                                    IconButton(onClick = { subMenuOpen = true }) {
+                                                    IconButton(
+                                                        onClick = { subMenuOpen = true },
+                                                        shapes = IconButtonDefaults.shapes()
+                                                    ) {
                                                         Icon(Icons.Rounded.MoreVert, contentDescription = Strings.get(lang, "context.manage"))
                                                         DropdownMenu(expanded = subMenuOpen, onDismissRequest = { subMenuOpen = false }) {
                                                             DropdownMenuItem(
@@ -543,71 +567,104 @@ fun CategoryManagerSheet(
 
                 val totalArchived = archivedCats.size + archivedSubs.size
                 if (totalArchived > 0) {
-                    OutlinedButton(
-                        onClick = { showArchived = !showArchived },
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.fillMaxWidth()
+                    val archivedChevron by animateFloatAsState(
+                        targetValue = if (showArchived) 180f else 0f,
+                        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+                        label = "archived_chevron"
+                    )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec()),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text(
-                            Strings.get(lang, "category.showArchived").replace("{count}", totalArchived.toString()),
-                            modifier = Modifier.weight(1f)
-                        )
-                        Icon(
-                            if (showArchived) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                            contentDescription = null
-                        )
-                    }
+                        OutlinedButton(
+                            onClick = { showArchived = !showArchived },
+                            shapes = ButtonDefaults.shapes(),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                Strings.get(lang, "category.showArchived").replace("{count}", totalArchived.toString()),
+                                modifier = Modifier.weight(1f)
+                            )
+                            Icon(
+                                imageVector = Icons.Rounded.ExpandMore,
+                                contentDescription = null,
+                                modifier = Modifier.graphicsLayer { rotationZ = archivedChevron }
+                            )
+                        }
 
-                    if (showArchived) {
-                        archivedCats.forEach { cat ->
-                            Surface(
-                                shape = RoundedCornerShape(14.dp),
-                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(12.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(cat.displayName(lang), fontWeight = FontWeight.SemiBold)
-                                        Text(
-                                            Strings.get(lang, "category.archivedMainTag"),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                    TextButton(onClick = { onRestoreCategory(cat) }) {
-                                        Icon(Icons.Rounded.Restore, contentDescription = null)
-                                        Spacer(Modifier.width(4.dp))
-                                        Text(Strings.get(lang, "category.restore"))
+                        AnimatedVisibility(
+                            visible = showArchived,
+                            enter = fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()) +
+                                expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
+                            exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) +
+                                shrinkVertically(MaterialTheme.motionScheme.defaultSpatialSpec())
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                archivedCats.forEach { cat ->
+                                    Surface(
+                                        shape = MaterialTheme.shapes.large,
+                                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(12.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(
+                                                    cat.displayName(lang),
+                                                    style = MaterialTheme.typography.titleSmallEmphasized
+                                                )
+                                                Text(
+                                                    Strings.get(lang, "category.archivedMainTag"),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                            TextButton(
+                                                onClick = { onRestoreCategory(cat) },
+                                                shapes = ButtonDefaults.shapes()
+                                            ) {
+                                                Icon(Icons.Rounded.Restore, contentDescription = null)
+                                                Spacer(Modifier.width(4.dp))
+                                                Text(Strings.get(lang, "category.restore"))
+                                            }
+                                        }
                                     }
                                 }
-                            }
-                        }
-                        archivedSubs.forEach { sub ->
-                            val parentName = snapshot.categories.firstOrNull { it.id == sub.categoryId }?.displayName(lang) ?: ""
-                            Surface(
-                                shape = RoundedCornerShape(14.dp),
-                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(12.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(sub.displayName(lang), fontWeight = FontWeight.SemiBold)
-                                        Text(
-                                            Strings.get(lang, "category.archivedSubTag").replace("{parent}", parentName),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                    TextButton(onClick = { onRestoreSubcategory(sub) }) {
-                                        Icon(Icons.Rounded.Restore, contentDescription = null)
-                                        Spacer(Modifier.width(4.dp))
-                                        Text(Strings.get(lang, "category.restore"))
+                                archivedSubs.forEach { sub ->
+                                    val parentName = snapshot.categories.firstOrNull { it.id == sub.categoryId }?.displayName(lang) ?: ""
+                                    Surface(
+                                        shape = MaterialTheme.shapes.large,
+                                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(12.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(
+                                                    sub.displayName(lang),
+                                                    style = MaterialTheme.typography.titleSmallEmphasized
+                                                )
+                                                Text(
+                                                    Strings.get(lang, "category.archivedSubTag").replace("{parent}", parentName),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                            TextButton(
+                                                onClick = { onRestoreSubcategory(sub) },
+                                                shapes = ButtonDefaults.shapes()
+                                            ) {
+                                                Icon(Icons.Rounded.Restore, contentDescription = null)
+                                                Spacer(Modifier.width(4.dp))
+                                                Text(Strings.get(lang, "category.restore"))
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -670,31 +727,37 @@ fun CategoryManagerSheet(
 
         AlertDialog(
             onDismissRequest = { deleteCatTarget = null },
-            title = { Text("${Strings.get(lang, "category.delete")} · ${cat.displayName(lang)}") },
+            shape = MaterialTheme.shapes.extraLarge,
+            title = {
+                Text(
+                    "${Strings.get(lang, "category.delete")} · ${cat.displayName(lang)}",
+                    style = MaterialTheme.typography.headlineSmallEmphasized
+                )
+            },
             text = {
                 if (!hasTx) {
                     Text(Strings.get(lang, "category.deleteConfirm"))
                 } else {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(Strings.get(lang, "category.deleteWithTx"))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            RadioButton(selected = archiveInstead, onClick = { archiveInstead = true })
-                            Text(Strings.get(lang, "category.archiveCategory"), style = MaterialTheme.typography.bodySmall)
-                        }
+                        SelectableRadioRow(
+                            selected = archiveInstead,
+                            title = Strings.get(lang, "category.archiveCategory"),
+                            onClick = { archiveInstead = true }
+                        )
                         if (otherCats.isNotEmpty()) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                RadioButton(selected = !archiveInstead, onClick = { archiveInstead = false })
-                                Text(Strings.get(lang, "category.moveTransactions"), style = MaterialTheme.typography.bodySmall)
-                            }
+                            SelectableRadioRow(
+                                selected = !archiveInstead,
+                                title = Strings.get(lang, "category.moveTransactions"),
+                                onClick = { archiveInstead = false }
+                            )
                             if (!archiveInstead) {
                                 otherCats.forEach { opt ->
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        RadioButton(
-                                            selected = moveTargetId == opt.id,
-                                            onClick = { moveTargetId = opt.id }
-                                        )
-                                        Text(opt.displayName(lang), style = MaterialTheme.typography.bodySmall)
-                                    }
+                                    SelectableRadioRow(
+                                        selected = moveTargetId == opt.id,
+                                        title = opt.displayName(lang),
+                                        onClick = { moveTargetId = opt.id }
+                                    )
                                 }
                             }
                         }
@@ -706,11 +769,15 @@ fun CategoryManagerSheet(
                     onClick = {
                         onDeleteCategory(cat, if (hasTx && !archiveInstead) moveTargetId else null)
                         deleteCatTarget = null
-                    }
+                    },
+                    shapes = ButtonDefaults.shapes()
                 ) { Text(Strings.get(lang, "modal.confirm")) }
             },
             dismissButton = {
-                TextButton(onClick = { deleteCatTarget = null }) {
+                TextButton(
+                    onClick = { deleteCatTarget = null },
+                    shapes = ButtonDefaults.shapes()
+                ) {
                     Text(Strings.get(lang, "modal.cancel"))
                 }
             }
@@ -726,11 +793,13 @@ fun CategoryManagerSheet(
         if (targetCat != null) {
             AlertDialog(
                 onDismissRequest = { nestSourceCat = null },
+                shape = MaterialTheme.shapes.extraLarge,
                 title = {
                     Text(
                         Strings.get(lang, "drag.nestTitle")
                             .replace("{a}", sourceCat.displayName(lang))
-                            .replace("{b}", targetCat!!.displayName(lang))
+                            .replace("{b}", targetCat!!.displayName(lang)),
+                        style = MaterialTheme.typography.headlineSmallEmphasized
                     )
                 },
                 text = {
@@ -738,12 +807,16 @@ fun CategoryManagerSheet(
                         modifier = Modifier.verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text(Strings.get(lang, "category.selectTarget"), fontWeight = FontWeight.Bold)
+                        Text(
+                            Strings.get(lang, "category.selectTarget"),
+                            style = MaterialTheme.typography.titleSmallEmphasized
+                        )
                         candidates.forEach { cand ->
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                RadioButton(selected = targetCat?.id == cand.id, onClick = { targetCat = cand })
-                                Text(cand.displayName(lang))
-                            }
+                            SelectableRadioRow(
+                                selected = targetCat?.id == cand.id,
+                                title = cand.displayName(lang),
+                                onClick = { targetCat = cand }
+                            )
                         }
                         Text(
                             Strings.get(lang, "drag.nestSubcatsArchiveDesc").replace("{a}", sourceCat.displayName(lang)),
@@ -751,7 +824,10 @@ fun CategoryManagerSheet(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         if ((sourceCat.limitAmount ?: 0.0) > 0.0) {
-                            Text(Strings.get(lang, "drag.limitTitle"), fontWeight = FontWeight.Bold)
+                            Text(
+                                Strings.get(lang, "drag.limitTitle"),
+                                style = MaterialTheme.typography.titleSmallEmphasized
+                            )
                             listOf(
                                 "addTarget" to Strings.get(lang, "drag.limitAddTarget")
                                     .replace("{b}", targetCat!!.displayName(lang))
@@ -761,27 +837,30 @@ fun CategoryManagerSheet(
                                 "drop" to Strings.get(lang, "drag.limitDrop")
                                     .replace("{a}", sourceCat.displayName(lang))
                             ).forEach { (key, label) ->
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    RadioButton(selected = limitAction == key, onClick = { limitAction = key })
-                                    Text(label, style = MaterialTheme.typography.bodySmall)
-                                }
+                                SelectableRadioRow(
+                                    selected = limitAction == key,
+                                    title = label,
+                                    onClick = { limitAction = key }
+                                )
                             }
                         }
                         if (snapshot.userSettings?.autoBudgeting == true && sourceCat.percentage > 0.0) {
-                            Text(Strings.get(lang, "drag.percentTitle"), fontWeight = FontWeight.Bold)
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                RadioButton(selected = addPct, onClick = { addPct = true })
-                                Text(
-                                    Strings.get(lang, "drag.percentAdd")
-                                        .replace("{pct}", sourceCat.percentage.toInt().toString())
-                                        .replace("{b}", targetCat!!.displayName(lang)),
-                                    style = MaterialTheme.typography.bodySmall
-                                )
-                            }
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                RadioButton(selected = !addPct, onClick = { addPct = false })
-                                Text(Strings.get(lang, "drag.percentRedistribute"), style = MaterialTheme.typography.bodySmall)
-                            }
+                            Text(
+                                Strings.get(lang, "drag.percentTitle"),
+                                style = MaterialTheme.typography.titleSmallEmphasized
+                            )
+                            SelectableRadioRow(
+                                selected = addPct,
+                                title = Strings.get(lang, "drag.percentAdd")
+                                    .replace("{pct}", sourceCat.percentage.toInt().toString())
+                                    .replace("{b}", targetCat!!.displayName(lang)),
+                                onClick = { addPct = true }
+                            )
+                            SelectableRadioRow(
+                                selected = !addPct,
+                                title = Strings.get(lang, "drag.percentRedistribute"),
+                                onClick = { addPct = false }
+                            )
                         }
                     }
                 },
@@ -792,11 +871,15 @@ fun CategoryManagerSheet(
                                 onNestCategoryInto(sourceCat, tgt, limitAction, addPct)
                             }
                             nestSourceCat = null
-                        }
+                        },
+                        shapes = ButtonDefaults.shapes()
                     ) { Text(Strings.get(lang, "modal.confirm")) }
                 },
                 dismissButton = {
-                    TextButton(onClick = { nestSourceCat = null }) {
+                    TextButton(
+                        onClick = { nestSourceCat = null },
+                        shapes = ButtonDefaults.shapes()
+                    ) {
                         Text(Strings.get(lang, "modal.cancel"))
                     }
                 }
@@ -823,14 +906,21 @@ fun CategoryManagerSheet(
         var targetCat by remember { mutableStateOf(candidates.firstOrNull()) }
         AlertDialog(
             onDismissRequest = { reparentSubTarget = null },
-            title = { Text("${Strings.get(lang, "context.moveToCategory")} · ${sub.displayName(lang)}") },
+            shape = MaterialTheme.shapes.extraLarge,
+            title = {
+                Text(
+                    "${Strings.get(lang, "context.moveToCategory")} · ${sub.displayName(lang)}",
+                    style = MaterialTheme.typography.headlineSmallEmphasized
+                )
+            },
             text = {
-                Column {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     candidates.forEach { cand ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            RadioButton(selected = targetCat?.id == cand.id, onClick = { targetCat = cand })
-                            Text(cand.displayName(lang))
-                        }
+                        SelectableRadioRow(
+                            selected = targetCat?.id == cand.id,
+                            title = cand.displayName(lang),
+                            onClick = { targetCat = cand }
+                        )
                     }
                 }
             },
@@ -839,11 +929,15 @@ fun CategoryManagerSheet(
                     onClick = {
                         targetCat?.let { tgt -> onReparentSubcategory(sub, tgt) }
                         reparentSubTarget = null
-                    }
+                    },
+                    shapes = ButtonDefaults.shapes()
                 ) { Text(Strings.get(lang, "modal.confirm")) }
             },
             dismissButton = {
-                TextButton(onClick = { reparentSubTarget = null }) {
+                TextButton(
+                    onClick = { reparentSubTarget = null },
+                    shapes = ButtonDefaults.shapes()
+                ) {
                     Text(Strings.get(lang, "modal.cancel"))
                 }
             }
@@ -851,6 +945,7 @@ fun CategoryManagerSheet(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SingleTextPromptDialog(
     title: String,
@@ -863,13 +958,15 @@ private fun SingleTextPromptDialog(
     var text by remember(initial) { mutableStateOf(initial) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title) },
+        shape = MaterialTheme.shapes.extraLarge,
+        title = { Text(title, style = MaterialTheme.typography.headlineSmallEmphasized) },
         text = {
             OutlinedTextField(
                 value = text,
                 onValueChange = { text = it.take(60) },
                 label = { Text(label) },
                 singleLine = true,
+                shape = MaterialTheme.shapes.large,
                 modifier = Modifier.fillMaxWidth()
             )
         },
@@ -878,11 +975,15 @@ private fun SingleTextPromptDialog(
                 onClick = {
                     val clean = text.trim()
                     if (clean.isNotEmpty()) onConfirm(clean)
-                }
+                },
+                shapes = ButtonDefaults.shapes()
             ) { Text(Strings.get(lang, "modal.save")) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(Strings.get(lang, "modal.cancel")) }
+            TextButton(
+                onClick = onDismiss,
+                shapes = ButtonDefaults.shapes()
+            ) { Text(Strings.get(lang, "modal.cancel")) }
         }
     )
 }

@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -27,16 +27,16 @@ import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.ExposedDropdownMenu
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -57,7 +57,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.model.CategoryDoc
-import com.example.model.SubcategoryDoc
 import com.example.model.TransactionDoc
 import com.example.ui.theme.LocalSemanticColors
 import com.example.util.FormatUtils
@@ -67,7 +66,7 @@ import java.util.Calendar
 import java.util.TimeZone
 import kotlin.math.abs
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun SpendingSheet(
     snapshot: BudgetSnapshot,
@@ -143,7 +142,7 @@ fun SpendingSheet(
             Text(
                 text = if (editingTx == null) Strings.get(lang, "modal.addSpending")
                 else Strings.get(lang, "modal.editSpending"),
-                style = MaterialTheme.typography.titleLarge
+                style = MaterialTheme.typography.headlineSmallEmphasized
             )
 
             OutlinedTextField(
@@ -157,7 +156,7 @@ fun SpendingSheet(
                 suffix = { Text("₫", fontWeight = FontWeight.Bold) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
-                shape = RoundedCornerShape(16.dp),
+                shape = MaterialTheme.shapes.large,
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("spending_amount_input")
@@ -169,12 +168,12 @@ fun SpendingSheet(
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     recentChips.forEach { chip ->
-                        SuggestionChip(
+                        ExtraSmallPresetButton(
+                            label = "${chip.categoryName} · ${chip.subcategoryName}",
                             onClick = {
                                 selectedCatId = chip.categoryId
                                 selectedSubId = chip.subcategoryId
-                            },
-                            label = { Text("${chip.categoryName} · ${chip.subcategoryName}") }
+                            }
                         )
                     }
                 }
@@ -186,7 +185,7 @@ fun SpendingSheet(
                 label = { Text(Strings.get(lang, "modal.name")) },
                 placeholder = { Text(Strings.get(lang, "modal.namePlaceholder")) },
                 singleLine = true,
-                shape = RoundedCornerShape(16.dp),
+                shape = MaterialTheme.shapes.large,
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("spending_name_input")
@@ -204,10 +203,10 @@ fun SpendingSheet(
                     readOnly = true,
                     label = { Text(Strings.get(lang, "modal.category")) },
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = catExpanded) },
-                    shape = RoundedCornerShape(16.dp),
+                    shape = MaterialTheme.shapes.large,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .menuAnchor()
+                        .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                 )
                 ExposedDropdownMenu(
                     expanded = catExpanded,
@@ -238,10 +237,10 @@ fun SpendingSheet(
                     readOnly = true,
                     label = { Text(Strings.get(lang, "modal.subcategory")) },
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = subExpanded) },
-                    shape = RoundedCornerShape(16.dp),
+                    shape = MaterialTheme.shapes.large,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .menuAnchor()
+                        .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                 )
                 ExposedDropdownMenu(
                     expanded = subExpanded,
@@ -262,7 +261,7 @@ fun SpendingSheet(
                                 Text(
                                     "+ ${Strings.get(lang, "prompt.createSubcategory")}",
                                     color = MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.Bold
+                                    style = MaterialTheme.typography.labelLargeEmphasized
                                 )
                             },
                             onClick = {
@@ -280,10 +279,10 @@ fun SpendingSheet(
             ) {
                 OutlinedButton(
                     onClick = { showDatePicker = true },
-                    shape = RoundedCornerShape(14.dp),
+                    shapes = ButtonDefaults.shapes(),
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                 ) {
                     Icon(Icons.Rounded.CalendarToday, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
@@ -291,10 +290,10 @@ fun SpendingSheet(
                 }
                 OutlinedButton(
                     onClick = { showTimePicker = true },
-                    shape = RoundedCornerShape(14.dp),
+                    shapes = ButtonDefaults.shapes(),
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                 ) {
                     Icon(Icons.Rounded.Schedule, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
@@ -321,9 +320,9 @@ fun SpendingSheet(
                         colors = ButtonDefaults.outlinedButtonColors(
                             contentColor = MaterialTheme.colorScheme.error
                         ),
-                        shape = RoundedCornerShape(16.dp),
+                        shapes = ButtonDefaults.shapes(),
                         modifier = Modifier
-                            .height(50.dp)
+                            .heightIn(min = ButtonDefaults.MediumContainerHeight)
                             .testTag("spending_delete_btn")
                     ) {
                         Icon(Icons.Rounded.Delete, contentDescription = Strings.get(lang, "modal.delete"))
@@ -332,10 +331,10 @@ fun SpendingSheet(
                 OutlinedButton(
                     onClick = onDismiss,
                     enabled = !isMutating,
-                    shape = RoundedCornerShape(16.dp),
+                    shapes = ButtonDefaults.shapes(),
                     modifier = Modifier
                         .weight(1f)
-                        .height(50.dp)
+                        .heightIn(min = ButtonDefaults.MediumContainerHeight)
                 ) {
                     Text(Strings.get(lang, "modal.cancel"))
                 }
@@ -350,13 +349,13 @@ fun SpendingSheet(
                         }
                     },
                     enabled = !isMutating,
-                    shape = RoundedCornerShape(16.dp),
+                    shapes = ButtonDefaults.shapes(),
                     modifier = Modifier
                         .weight(1f)
-                        .height(50.dp)
+                        .heightIn(min = ButtonDefaults.MediumContainerHeight)
                         .testTag("spending_save_btn")
                 ) {
-                    Text(Strings.get(lang, "modal.save"), fontWeight = FontWeight.Bold)
+                    Text(Strings.get(lang, "modal.save"), style = MaterialTheme.typography.labelLargeEmphasized)
                 }
             }
         }
@@ -377,11 +376,15 @@ fun SpendingSheet(
                             dateStr = FormatUtils.getLocalDateString(cal)
                         }
                         showDatePicker = false
-                    }
+                    },
+                    shapes = ButtonDefaults.shapes()
                 ) { Text(Strings.get(lang, "modal.done")) }
             },
             dismissButton = {
-                TextButton(onClick = { showDatePicker = false }) {
+                TextButton(
+                    onClick = { showDatePicker = false },
+                    shapes = ButtonDefaults.shapes()
+                ) {
                     Text(Strings.get(lang, "modal.cancel"))
                 }
             }
@@ -397,16 +400,28 @@ fun SpendingSheet(
         )
         AlertDialog(
             onDismissRequest = { showTimePicker = false },
-            title = { Text(Strings.get(lang, "modal.time")) },
+            shape = MaterialTheme.shapes.extraLarge,
+            title = {
+                Text(
+                    Strings.get(lang, "modal.time"),
+                    style = MaterialTheme.typography.headlineSmallEmphasized
+                )
+            },
             text = { TimePicker(state = tpState) },
             confirmButton = {
-                TextButton(onClick = {
-                    timeStr = FormatUtils.formatTimeDisplay(tpState.hour, tpState.minute)
-                    showTimePicker = false
-                }) { Text(Strings.get(lang, "modal.done")) }
+                TextButton(
+                    onClick = {
+                        timeStr = FormatUtils.formatTimeDisplay(tpState.hour, tpState.minute)
+                        showTimePicker = false
+                    },
+                    shapes = ButtonDefaults.shapes()
+                ) { Text(Strings.get(lang, "modal.done")) }
             },
             dismissButton = {
-                TextButton(onClick = { showTimePicker = false }) {
+                TextButton(
+                    onClick = { showTimePicker = false },
+                    shapes = ButtonDefaults.shapes()
+                ) {
                     Text(Strings.get(lang, "modal.cancel"))
                 }
             }
@@ -416,7 +431,13 @@ fun SpendingSheet(
     if (showCreateSubPrompt) {
         AlertDialog(
             onDismissRequest = { showCreateSubPrompt = false },
-            title = { Text(Strings.get(lang, "prompt.createSubcategory")) },
+            shape = MaterialTheme.shapes.extraLarge,
+            title = {
+                Text(
+                    Strings.get(lang, "prompt.createSubcategory"),
+                    style = MaterialTheme.typography.headlineSmallEmphasized
+                )
+            },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(Strings.get(lang, "prompt.subcategoryNeeded"), style = MaterialTheme.typography.bodySmall)
@@ -425,6 +446,7 @@ fun SpendingSheet(
                         onValueChange = { newSubNameText = it.take(60) },
                         label = { Text(Strings.get(lang, "prompt.subcategoryName")) },
                         singleLine = true,
+                        shape = MaterialTheme.shapes.large,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -446,11 +468,15 @@ fun SpendingSheet(
                                 timeStr
                             )
                         }
-                    }
+                    },
+                    shapes = ButtonDefaults.shapes()
                 ) { Text(Strings.get(lang, "prompt.addSubcategory")) }
             },
             dismissButton = {
-                TextButton(onClick = { showCreateSubPrompt = false }) {
+                TextButton(
+                    onClick = { showCreateSubPrompt = false },
+                    shapes = ButtonDefaults.shapes()
+                ) {
                     Text(Strings.get(lang, "modal.cancel"))
                 }
             }
@@ -458,7 +484,7 @@ fun SpendingSheet(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun LimitSheet(
     title: String,
@@ -493,9 +519,9 @@ fun LimitSheet(
                 .padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Text(text = title, style = MaterialTheme.typography.titleLarge)
+            Text(text = title, style = MaterialTheme.typography.headlineSmallEmphasized)
             Surface(
-                shape = RoundedCornerShape(16.dp),
+                shape = MaterialTheme.shapes.large,
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -506,8 +532,7 @@ fun LimitSheet(
                     Text(Strings.get(lang, "limit.currentSpent"), style = MaterialTheme.typography.bodyMedium)
                     Text(
                         FormatUtils.formatCurrency(spentThisMonth),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.titleSmallEmphasized
                     )
                 }
             }
@@ -522,11 +547,11 @@ fun LimitSheet(
                 suffix = { Text("₫") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
-                shape = RoundedCornerShape(16.dp),
+                shape = MaterialTheme.shapes.large,
                 modifier = Modifier.fillMaxWidth()
             )
 
-            Text(Strings.get(lang, "limit.quickPresets"), style = MaterialTheme.typography.labelLarge)
+            Text(Strings.get(lang, "limit.quickPresets"), style = MaterialTheme.typography.labelLargeEmphasized)
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -541,9 +566,9 @@ fun LimitSheet(
                     }
                 }
                 presets.forEach { (label, valAmt) ->
-                    SuggestionChip(
-                        onClick = { input = FormatUtils.formatAmountInput(valAmt) },
-                        label = { Text(label) }
+                    ExtraSmallPresetButton(
+                        label = label,
+                        onClick = { input = FormatUtils.formatAmountInput(valAmt) }
                     )
                 }
             }
@@ -551,7 +576,7 @@ fun LimitSheet(
             if (canRestoreAuto && monthlyIncome != null && monthlyIncome > 0.0) {
                 OutlinedButton(
                     onClick = onRestoreAuto,
-                    shape = RoundedCornerShape(14.dp),
+                    shapes = ButtonDefaults.shapes(),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
@@ -563,7 +588,7 @@ fun LimitSheet(
 
             if (subLimitExceedsParentWarning != null) {
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
+                    shape = MaterialTheme.shapes.large,
                     color = LocalSemanticColors.current.warningContainer,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -598,18 +623,18 @@ fun LimitSheet(
                     OutlinedButton(
                         onClick = { onSave(null) },
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                        shape = RoundedCornerShape(16.dp),
-                        modifier = Modifier.height(48.dp)
+                        shapes = ButtonDefaults.shapes(),
+                        modifier = Modifier.heightIn(min = ButtonDefaults.MediumContainerHeight)
                     ) {
                         Text(Strings.get(lang, "limit.clear"))
                     }
                 }
                 OutlinedButton(
                     onClick = onDismiss,
-                    shape = RoundedCornerShape(16.dp),
+                    shapes = ButtonDefaults.shapes(),
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
+                        .heightIn(min = ButtonDefaults.MediumContainerHeight)
                 ) { Text(Strings.get(lang, "modal.cancel")) }
                 Button(
                     onClick = {
@@ -620,17 +645,17 @@ fun LimitSheet(
                             onSave(parsed)
                         }
                     },
-                    shape = RoundedCornerShape(16.dp),
+                    shapes = ButtonDefaults.shapes(),
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
-                ) { Text(Strings.get(lang, "modal.save"), fontWeight = FontWeight.Bold) }
+                        .heightIn(min = ButtonDefaults.MediumContainerHeight)
+                ) { Text(Strings.get(lang, "modal.save"), style = MaterialTheme.typography.labelLargeEmphasized) }
             }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun IncomeSheet(
     currentIncome: Double?,
@@ -662,11 +687,11 @@ fun IncomeSheet(
                 .padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Text(Strings.get(lang, "overspend.addIncome"), style = MaterialTheme.typography.titleLarge)
+            Text(Strings.get(lang, "overspend.addIncome"), style = MaterialTheme.typography.headlineSmallEmphasized)
 
             if (hasExisting) {
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = MaterialTheme.shapes.large,
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -677,23 +702,25 @@ fun IncomeSheet(
                         Text(Strings.get(lang, "income.currentLabel"), style = MaterialTheme.typography.bodyMedium)
                         Text(
                             FormatUtils.formatCurrency(currentIncome),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold
+                            style = MaterialTheme.typography.titleSmallEmphasized
                         )
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(
-                        selected = addMode,
-                        onClick = { addMode = true },
-                        label = { Text(Strings.get(lang, "income.modeAdd")) }
-                    )
-                    FilterChip(
-                        selected = !addMode,
-                        onClick = { addMode = false },
-                        label = { Text(Strings.get(lang, "income.modeReplace")) }
-                    )
-                }
+                ConnectedToggleGroup(
+                    options = listOf(
+                        ConnectedToggleOption(
+                            value = true,
+                            label = Strings.get(lang, "income.modeAdd")
+                        ),
+                        ConnectedToggleOption(
+                            value = false,
+                            label = Strings.get(lang, "income.modeReplace")
+                        )
+                    ),
+                    selected = addMode,
+                    onSelected = { addMode = it },
+                    equalWidth = true
+                )
             }
 
             OutlinedTextField(
@@ -706,7 +733,7 @@ fun IncomeSheet(
                 suffix = { Text("₫") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
-                shape = RoundedCornerShape(16.dp),
+                shape = MaterialTheme.shapes.large,
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("income_amount_input")
@@ -714,7 +741,7 @@ fun IncomeSheet(
 
             if (parsedInput > 0.0) {
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = MaterialTheme.shapes.large,
                     color = MaterialTheme.colorScheme.primaryContainer,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -729,9 +756,8 @@ fun IncomeSheet(
                         )
                         Text(
                             FormatUtils.formatCurrency(resultingIncome),
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            fontWeight = FontWeight.ExtraBold
+                            style = MaterialTheme.typography.titleSmallEmphasized,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                     }
                 }
@@ -748,10 +774,10 @@ fun IncomeSheet(
                 OutlinedButton(
                     onClick = onDismiss,
                     enabled = !isMutating,
-                    shape = RoundedCornerShape(16.dp),
+                    shapes = ButtonDefaults.shapes(),
                     modifier = Modifier
                         .weight(1f)
-                        .height(50.dp)
+                        .heightIn(min = ButtonDefaults.MediumContainerHeight)
                 ) { Text(Strings.get(lang, "modal.cancel")) }
                 Button(
                     onClick = {
@@ -762,18 +788,18 @@ fun IncomeSheet(
                         }
                     },
                     enabled = !isMutating,
-                    shape = RoundedCornerShape(16.dp),
+                    shapes = ButtonDefaults.shapes(),
                     modifier = Modifier
                         .weight(1f)
-                        .height(50.dp)
+                        .heightIn(min = ButtonDefaults.MediumContainerHeight)
                         .testTag("income_save_btn")
-                ) { Text(Strings.get(lang, "modal.save"), fontWeight = FontWeight.Bold) }
+                ) { Text(Strings.get(lang, "modal.save"), style = MaterialTheme.typography.labelLargeEmphasized) }
             }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AutoBudgetSheet(
     currentIncome: Double?,
@@ -817,7 +843,7 @@ fun AutoBudgetSheet(
                 .padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(Strings.get(lang, "autoBudget.title"), style = MaterialTheme.typography.titleLarge)
+            Text(Strings.get(lang, "autoBudget.title"), style = MaterialTheme.typography.headlineSmallEmphasized)
 
             OutlinedTextField(
                 value = incomeInput,
@@ -829,11 +855,11 @@ fun AutoBudgetSheet(
                 suffix = { Text("₫") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
-                shape = RoundedCornerShape(16.dp),
+                shape = MaterialTheme.shapes.large,
                 modifier = Modifier.fillMaxWidth()
             )
 
-            Text(Strings.get(lang, "autoBudget.assignPercent"), style = MaterialTheme.typography.titleSmall)
+            Text(Strings.get(lang, "autoBudget.assignPercent"), style = MaterialTheme.typography.titleSmallEmphasized)
 
             categories.forEach { cat ->
                 val pctVal = numericPcts[cat.id] ?: 0.0
@@ -844,7 +870,7 @@ fun AutoBudgetSheet(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(cat.displayName(lang), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                        Text(cat.displayName(lang), style = MaterialTheme.typography.bodyMediumEmphasized)
                         Text(
                             FormatUtils.formatCurrency(previewAmt),
                             style = MaterialTheme.typography.labelSmall,
@@ -860,33 +886,33 @@ fun AutoBudgetSheet(
                         suffix = { Text("%") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = MaterialTheme.shapes.medium,
                         modifier = Modifier.width(104.dp)
                     )
                 }
             }
 
             Surface(
-                shape = RoundedCornerShape(14.dp),
+                shape = MaterialTheme.shapes.large,
                 color = if (validSum) LocalSemanticColors.current.successContainer
                 else MaterialTheme.colorScheme.errorContainer,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
-                    modifier = Modifier.padding(12.dp),
+                    modifier = Modifier.padding(14.dp),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
                         Strings.get(lang, "autoBudget.totalPercent"),
+                        style = MaterialTheme.typography.titleSmallEmphasized,
                         color = if (validSum) LocalSemanticColors.current.onSuccessContainer
-                        else MaterialTheme.colorScheme.onErrorContainer,
-                        fontWeight = FontWeight.Bold
+                        else MaterialTheme.colorScheme.onErrorContainer
                     )
                     Text(
                         "${totalPct.toInt()}%",
+                        style = MaterialTheme.typography.titleMediumEmphasized,
                         color = if (validSum) LocalSemanticColors.current.onSuccessContainer
-                        else MaterialTheme.colorScheme.onErrorContainer,
-                        fontWeight = FontWeight.ExtraBold
+                        else MaterialTheme.colorScheme.onErrorContainer
                     )
                 }
             }
@@ -902,10 +928,10 @@ fun AutoBudgetSheet(
                 OutlinedButton(
                     onClick = onDismiss,
                     enabled = !isMutating,
-                    shape = RoundedCornerShape(16.dp),
+                    shapes = ButtonDefaults.shapes(),
                     modifier = Modifier
                         .weight(1f)
-                        .height(50.dp)
+                        .heightIn(min = ButtonDefaults.MediumContainerHeight)
                 ) { Text(Strings.get(lang, "modal.cancel")) }
                 Button(
                     onClick = {
@@ -916,17 +942,17 @@ fun AutoBudgetSheet(
                         }
                     },
                     enabled = !isMutating,
-                    shape = RoundedCornerShape(16.dp),
+                    shapes = ButtonDefaults.shapes(),
                     modifier = Modifier
                         .weight(1f)
-                        .height(50.dp)
-                ) { Text(Strings.get(lang, "autoBudget.saveBudget"), fontWeight = FontWeight.Bold) }
+                        .heightIn(min = ButtonDefaults.MediumContainerHeight)
+                ) { Text(Strings.get(lang, "autoBudget.saveBudget"), style = MaterialTheme.typography.labelLargeEmphasized) }
             }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun MonthTransitionSheet(
     prevMonth: String,
@@ -963,45 +989,41 @@ fun MonthTransitionSheet(
                 .padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Text(Strings.get(lang, "monthly.startPrompt"), style = MaterialTheme.typography.titleLarge)
+            Text(Strings.get(lang, "monthly.startPrompt"), style = MaterialTheme.typography.headlineSmallEmphasized)
             Text(
                 text = "${FormatUtils.formatMonthLabel(prevMonth, lang)} -> ${FormatUtils.formatMonthLabel(newMonth, lang)}",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Bold
+                style = MaterialTheme.typography.bodyMediumEmphasized,
+                color = MaterialTheme.colorScheme.primary
             )
 
             if (unusedBudget > 0.0) {
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = MaterialTheme.shapes.large,
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
                         modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text(Strings.get(lang, "monthly.unusedBudget"), style = MaterialTheme.typography.labelLarge)
+                        Text(Strings.get(lang, "monthly.unusedBudget"), style = MaterialTheme.typography.labelLargeEmphasized)
                         Text(
                             FormatUtils.formatCurrency(unusedBudget),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = LocalSemanticColors.current.success,
-                            fontWeight = FontWeight.ExtraBold
+                            style = MaterialTheme.typography.titleMediumEmphasized,
+                            color = LocalSemanticColors.current.success
                         )
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            RadioButton(selected = rolloverChoice == "rollover", onClick = { rolloverChoice = "rollover" })
-                            Column {
-                                Text(Strings.get(lang, "monthly.rollover"), fontWeight = FontWeight.SemiBold)
-                                Text(Strings.get(lang, "monthly.rolloverDesc"), style = MaterialTheme.typography.bodySmall)
-                            }
-                        }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            RadioButton(selected = rolloverChoice == "historical", onClick = { rolloverChoice = "historical" })
-                            Column {
-                                Text(Strings.get(lang, "monthly.historicalOnly"), fontWeight = FontWeight.SemiBold)
-                                Text(Strings.get(lang, "monthly.historicalOnlyDesc"), style = MaterialTheme.typography.bodySmall)
-                            }
-                        }
+                        SelectableRadioRow(
+                            selected = rolloverChoice == "rollover",
+                            title = Strings.get(lang, "monthly.rollover"),
+                            subtitle = Strings.get(lang, "monthly.rolloverDesc"),
+                            onClick = { rolloverChoice = "rollover" }
+                        )
+                        SelectableRadioRow(
+                            selected = rolloverChoice == "historical",
+                            title = Strings.get(lang, "monthly.historicalOnly"),
+                            subtitle = Strings.get(lang, "monthly.historicalOnlyDesc"),
+                            onClick = { rolloverChoice = "historical" }
+                        )
                     }
                 }
             }
@@ -1013,22 +1035,22 @@ fun MonthTransitionSheet(
                 suffix = { Text("₫") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
-                shape = RoundedCornerShape(16.dp),
+                shape = MaterialTheme.shapes.large,
                 modifier = Modifier.fillMaxWidth()
             )
 
-            Text(Strings.get(lang, "monthly.limitStrategy"), style = MaterialTheme.typography.titleSmall)
-            listOf(
-                "recalculate" to Strings.get(lang, "monthly.strategyRecalc"),
-                "keep" to Strings.get(lang, "monthly.strategyKeep"),
-                "disable" to Strings.get(lang, "monthly.strategyDisable")
-            ).forEach { (key, label) ->
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    RadioButton(selected = limitStrategy == key, onClick = { limitStrategy = key })
-                    Text(label, style = MaterialTheme.typography.bodyMedium)
+            Text(Strings.get(lang, "monthly.limitStrategy"), style = MaterialTheme.typography.titleSmallEmphasized)
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(
+                    "recalculate" to Strings.get(lang, "monthly.strategyRecalc"),
+                    "keep" to Strings.get(lang, "monthly.strategyKeep"),
+                    "disable" to Strings.get(lang, "monthly.strategyDisable")
+                ).forEach { (key, label) ->
+                    SelectableRadioRow(
+                        selected = limitStrategy == key,
+                        title = label,
+                        onClick = { limitStrategy = key }
+                    )
                 }
             }
 
@@ -1038,13 +1060,14 @@ fun MonthTransitionSheet(
                     onConfirm(rolloverChoice, inc, limitStrategy)
                 },
                 enabled = !isMutating,
-                shape = RoundedCornerShape(16.dp),
+                shapes = ButtonDefaults.shapes(),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(50.dp)
+                    .heightIn(min = ButtonDefaults.MediumContainerHeight)
             ) {
-                Text(Strings.get(lang, "monthly.continue"), fontWeight = FontWeight.Bold)
+                Text(Strings.get(lang, "monthly.continue"), style = MaterialTheme.typography.labelLargeEmphasized)
             }
         }
     }
 }
+

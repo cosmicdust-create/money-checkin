@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.CloudDone
@@ -30,9 +29,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -50,7 +49,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.credentials.ClearCredentialStateRequest
@@ -58,7 +56,8 @@ import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
-import com.example.R
+import com.example.ui.components.ConnectedToggleGroup
+import com.example.ui.components.ConnectedToggleOption
 import com.example.ui.theme.LocalSemanticColors
 import com.example.util.Strings
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
@@ -199,6 +198,7 @@ fun signOut(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AuthScreen(
     language: String,
@@ -249,21 +249,19 @@ fun AuthScreen(
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                FilterChip(
-                    selected = language == "vi",
-                    onClick = { onLanguageChange("vi") },
-                    label = { Text("Tiếng Việt") },
-                    modifier = Modifier.padding(end = 8.dp)
-                )
-                FilterChip(
-                    selected = language == "en",
-                    onClick = { onLanguageChange("en") },
-                    label = { Text("English") }
+                ConnectedToggleGroup(
+                    options = listOf(
+                        ConnectedToggleOption("vi", "Tiếng Việt"),
+                        ConnectedToggleOption("en", "English")
+                    ),
+                    selected = language,
+                    onSelected = onLanguageChange,
+                    modifier = Modifier.widthIn(max = 260.dp)
                 )
             }
 
             Surface(
-                shape = RoundedCornerShape(32.dp),
+                shape = MaterialTheme.shapes.extraLargeIncreased,
                 modifier = Modifier.fillMaxWidth(),
                 tonalElevation = 2.dp
             ) {
@@ -291,7 +289,7 @@ fun AuthScreen(
                     Spacer(Modifier.height(16.dp))
                     Text(
                         text = Strings.get(language, "app.name"),
-                        style = MaterialTheme.typography.headlineMedium,
+                        style = MaterialTheme.typography.headlineMediumEmphasized,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(Modifier.height(6.dp))
@@ -327,7 +325,7 @@ fun AuthScreen(
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.errorContainer
                     ),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = MaterialTheme.shapes.large,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
@@ -361,31 +359,29 @@ fun AuthScreen(
                     )
                 },
                 enabled = !isLoadingButton && !isCheckingSilent,
-                shape = RoundedCornerShape(20.dp),
+                shapes = ButtonDefaults.shapes(),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.primary
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(56.dp)
+                    .height(ButtonDefaults.MediumContainerHeight)
                     .testTag("google_sign_in_button")
             ) {
                 if (isLoadingButton || isCheckingSilent) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(22.dp),
-                        color = MaterialTheme.colorScheme.onPrimary,
-                        strokeWidth = 2.5.dp
+                    LoadingIndicator(
+                        modifier = Modifier.size(24.dp),
+                        color = MaterialTheme.colorScheme.onPrimary
                     )
                     Spacer(Modifier.size(12.dp))
                     Text(
                         text = Strings.get(language, "auth.signingIn"),
-                        style = MaterialTheme.typography.labelLarge
+                        style = MaterialTheme.typography.labelLargeEmphasized
                     )
                 } else {
                     Text(
                         text = Strings.get(language, "auth.signInGoogle"),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.labelLargeEmphasized
                     )
                 }
             }
@@ -401,10 +397,11 @@ fun AuthScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun AuthFeatureRow(icon: ImageVector, title: String) {
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -421,9 +418,8 @@ private fun AuthFeatureRow(icon: ImageVector, title: String) {
             )
             Text(
                 text = title,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                fontWeight = FontWeight.Medium
+                style = MaterialTheme.typography.bodyMediumEmphasized,
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
     }

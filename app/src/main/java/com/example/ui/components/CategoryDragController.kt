@@ -25,9 +25,10 @@ import androidx.compose.material.icons.rounded.NorthEast
 import androidx.compose.material.icons.rounded.SubdirectoryArrowRight
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -47,7 +48,6 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -290,6 +290,7 @@ fun rememberCategoryDragState(lang: String): CategoryDragState {
     return remember(lang) { CategoryDragState(lang) }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun PromoteDropZoneBanner(
     dragState: CategoryDragState,
@@ -303,12 +304,14 @@ fun PromoteDropZoneBanner(
     }
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn() + scaleIn(initialScale = 0.94f),
-        exit = fadeOut() + scaleOut(targetScale = 0.94f),
+        enter = fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()) +
+            scaleIn(initialScale = 0.94f, animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()),
+        exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) +
+            scaleOut(targetScale = 0.94f, animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()),
         modifier = modifier
     ) {
         Surface(
-            shape = RoundedCornerShape(18.dp),
+            shape = MaterialTheme.shapes.largeIncreased,
             color = if (highlighted) MaterialTheme.colorScheme.primaryContainer
             else MaterialTheme.colorScheme.surfaceContainerHigh,
             border = BorderStroke(
@@ -340,16 +343,16 @@ fun PromoteDropZoneBanner(
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = Strings.get(lang, "drag.promoteHint"),
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MaterialTheme.typography.titleSmallEmphasized,
                     color = if (highlighted) MaterialTheme.colorScheme.onPrimaryContainer
-                    else MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.Bold
+                    else MaterialTheme.colorScheme.onSurface
                 )
             }
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun DragGhostOverlay(
     dragState: CategoryDragState,
@@ -376,7 +379,7 @@ fun DragGhostOverlay(
             }
     ) {
         Surface(
-            shape = RoundedCornerShape(20.dp),
+            shape = MaterialTheme.shapes.largeIncreased,
             color = if (isBlocked) MaterialTheme.colorScheme.errorContainer
             else MaterialTheme.colorScheme.inverseSurface,
             shadowElevation = 10.dp
@@ -396,7 +399,7 @@ fun DragGhostOverlay(
                 )
                 Text(
                     text = label,
-                    style = MaterialTheme.typography.labelLarge,
+                    style = MaterialTheme.typography.labelLargeEmphasized,
                     color = if (isBlocked) MaterialTheme.colorScheme.onErrorContainer
                     else MaterialTheme.colorScheme.inverseOnSurface,
                     maxLines = 1,
@@ -404,13 +407,13 @@ fun DragGhostOverlay(
                 )
                 if (badge.isNotBlank()) {
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
+                        shape = MaterialTheme.shapes.small,
                         color = if (isBlocked) MaterialTheme.colorScheme.error
                         else MaterialTheme.colorScheme.primary
                     ) {
                         Text(
                             text = badge,
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelSmallEmphasized,
                             color = if (isBlocked) MaterialTheme.colorScheme.onError
                             else MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
@@ -422,6 +425,7 @@ fun DragGhostOverlay(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun NestConfirmationDialog(
     sourceCat: CategoryDoc,
@@ -436,11 +440,13 @@ fun NestConfirmationDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = MaterialTheme.shapes.extraLarge,
         title = {
             Text(
                 Strings.get(lang, "drag.nestTitle")
                     .replace("{a}", sourceCat.displayName(lang))
-                    .replace("{b}", targetCat.displayName(lang))
+                    .replace("{b}", targetCat.displayName(lang)),
+                style = MaterialTheme.typography.headlineSmallEmphasized
             )
         },
         text = {
@@ -458,8 +464,7 @@ fun NestConfirmationDialog(
                 if (srcLimit != null && srcLimit > 0.0) {
                     Text(
                         Strings.get(lang, "drag.limitTitle"),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.titleSmallEmphasized
                     )
                     Text(
                         Strings.get(lang, "drag.limitQuestion")
@@ -477,44 +482,46 @@ fun NestConfirmationDialog(
                         "drop" to Strings.get(lang, "drag.limitDrop")
                             .replace("{a}", sourceCat.displayName(lang))
                     ).forEach { (key, label) ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            RadioButton(selected = limitAction == key, onClick = { limitAction = key })
-                            Text(label, style = MaterialTheme.typography.bodySmall)
-                        }
+                        SelectableRadioRow(
+                            selected = limitAction == key,
+                            title = label,
+                            onClick = { limitAction = key }
+                        )
                     }
                 }
                 if (autoBudgeting && sourceCat.percentage > 0.0) {
                     Text(
                         Strings.get(lang, "drag.percentTitle"),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.titleSmallEmphasized
                     )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        RadioButton(selected = addPct, onClick = { addPct = true })
-                        Text(
-                            Strings.get(lang, "drag.percentAdd")
-                                .replace("{pct}", sourceCat.percentage.toInt().toString())
-                                .replace("{b}", targetCat.displayName(lang)),
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        RadioButton(selected = !addPct, onClick = { addPct = false })
-                        Text(
-                            Strings.get(lang, "drag.percentRedistribute"),
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
+                    SelectableRadioRow(
+                        selected = addPct,
+                        title = Strings.get(lang, "drag.percentAdd")
+                            .replace("{pct}", sourceCat.percentage.toInt().toString())
+                            .replace("{b}", targetCat.displayName(lang)),
+                        onClick = { addPct = true }
+                    )
+                    SelectableRadioRow(
+                        selected = !addPct,
+                        title = Strings.get(lang, "drag.percentRedistribute"),
+                        onClick = { addPct = false }
+                    )
                 }
             }
         },
         confirmButton = {
-            Button(onClick = { onConfirm(limitAction, addPct) }) {
+            Button(
+                onClick = { onConfirm(limitAction, addPct) },
+                shapes = ButtonDefaults.shapes()
+            ) {
                 Text(Strings.get(lang, "modal.confirm"))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(
+                onClick = onDismiss,
+                shapes = ButtonDefaults.shapes()
+            ) {
                 Text(Strings.get(lang, "modal.cancel"))
             }
         }

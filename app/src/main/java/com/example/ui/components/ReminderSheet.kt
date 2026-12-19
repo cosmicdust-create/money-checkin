@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -23,15 +23,20 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccessTime
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -46,7 +51,6 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -54,7 +58,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.model.ReminderConfig
 import com.example.model.ReminderFrequency
@@ -65,7 +68,7 @@ import com.example.util.Strings
 import java.util.Calendar
 import kotlin.math.roundToInt
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun ReminderSettingsSheet(
     initialConfig: ReminderConfig,
@@ -112,7 +115,7 @@ fun ReminderSettingsSheet(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
+                    shape = MaterialTheme.shapes.large,
                     color = MaterialTheme.colorScheme.primaryContainer
                 ) {
                     Icon(
@@ -125,7 +128,7 @@ fun ReminderSettingsSheet(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = Strings.get(lang, "reminder.title"),
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.headlineSmallEmphasized,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
@@ -138,7 +141,7 @@ fun ReminderSettingsSheet(
 
             if (!hasPermission) {
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = MaterialTheme.shapes.large,
                     color = MaterialTheme.colorScheme.errorContainer,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -158,6 +161,7 @@ fun ReminderSettingsSheet(
                                 onClick = {
                                     permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                                 },
+                                shapes = ButtonDefaults.shapes(),
                                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                                 modifier = Modifier.testTag("grant_notification_permission_btn")
                             ) {
@@ -169,7 +173,7 @@ fun ReminderSettingsSheet(
             }
 
             Surface(
-                shape = RoundedCornerShape(18.dp),
+                shape = MaterialTheme.shapes.largeIncreased,
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -182,7 +186,7 @@ fun ReminderSettingsSheet(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = Strings.get(lang, "reminder.enable"),
-                            style = MaterialTheme.typography.titleSmall,
+                            style = MaterialTheme.typography.titleSmallEmphasized,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         val preview = SpendingReminderScheduler.formatNextPingPreview(draft, lang)
@@ -208,42 +212,41 @@ fun ReminderSettingsSheet(
                 }
             }
 
-            // Frequency selector
+            // Frequency selector (M3E Connected Button Group)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = Strings.get(lang, "reminder.frequency"),
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MaterialTheme.typography.titleSmallEmphasized,
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    FilterChip(
-                        selected = draft.frequency == ReminderFrequency.DAILY,
-                        onClick = { draft = draft.copy(frequency = ReminderFrequency.DAILY) },
-                        label = { Text(Strings.get(lang, "reminder.freqDaily")) },
-                        modifier = Modifier.testTag("reminder_freq_daily")
-                    )
-                    FilterChip(
-                        selected = draft.frequency == ReminderFrequency.SPECIFIC_DAYS,
-                        onClick = { draft = draft.copy(frequency = ReminderFrequency.SPECIFIC_DAYS) },
-                        label = { Text(Strings.get(lang, "reminder.freqSpecificDays")) },
-                        modifier = Modifier.testTag("reminder_freq_specific")
-                    )
-                    FilterChip(
-                        selected = draft.frequency == ReminderFrequency.EVERY_N_DAYS,
-                        onClick = { draft = draft.copy(frequency = ReminderFrequency.EVERY_N_DAYS) },
-                        label = { Text(Strings.get(lang, "reminder.freqEveryNDays")) },
-                        modifier = Modifier.testTag("reminder_freq_interval")
-                    )
-                }
+                ConnectedToggleGroup(
+                    options = listOf(
+                        ConnectedToggleOption(
+                            value = ReminderFrequency.DAILY,
+                            label = Strings.get(lang, "reminder.freqDaily"),
+                            testTag = "reminder_freq_daily"
+                        ),
+                        ConnectedToggleOption(
+                            value = ReminderFrequency.SPECIFIC_DAYS,
+                            label = Strings.get(lang, "reminder.freqSpecificDays"),
+                            testTag = "reminder_freq_specific"
+                        ),
+                        ConnectedToggleOption(
+                            value = ReminderFrequency.EVERY_N_DAYS,
+                            label = Strings.get(lang, "reminder.freqEveryNDays"),
+                            testTag = "reminder_freq_interval"
+                        )
+                    ),
+                    selected = draft.frequency,
+                    onSelected = { draft = draft.copy(frequency = it) },
+                    equalWidth = false
+                )
             }
 
-            // Specific days preferences
+            // Specific days preferences (multi-select FilterChips with Check icon + M3E Extra Small preset actions)
             if (draft.frequency == ReminderFrequency.SPECIFIC_DAYS) {
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = MaterialTheme.shapes.largeIncreased,
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -253,7 +256,7 @@ fun ReminderSettingsSheet(
                     ) {
                         Text(
                             text = Strings.get(lang, "reminder.daysPreference"),
-                            style = MaterialTheme.typography.labelLarge,
+                            style = MaterialTheme.typography.labelLargeEmphasized,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         val orderedDays = listOf(
@@ -276,33 +279,48 @@ fun ReminderSettingsSheet(
                                         }
                                         draft = draft.copy(daysOfWeek = next)
                                     },
+                                    leadingIcon = if (selected) {
+                                        {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Check,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(FilterChipDefaults.IconSize)
+                                            )
+                                        }
+                                    } else null,
                                     label = { Text(Strings.dayShortLabel(lang, calDay)) }
                                 )
                             }
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            TextButton(onClick = {
-                                draft = draft.copy(
-                                    daysOfWeek = setOf(
-                                        Calendar.MONDAY, Calendar.TUESDAY, Calendar.WEDNESDAY,
-                                        Calendar.THURSDAY, Calendar.FRIDAY
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            ExtraSmallPresetButton(
+                                label = Strings.get(lang, "reminder.presetWeekdays"),
+                                onClick = {
+                                    draft = draft.copy(
+                                        daysOfWeek = setOf(
+                                            Calendar.MONDAY, Calendar.TUESDAY, Calendar.WEDNESDAY,
+                                            Calendar.THURSDAY, Calendar.FRIDAY
+                                        )
                                     )
-                                )
-                            }) {
-                                Text(Strings.get(lang, "reminder.presetWeekdays"))
-                            }
-                            TextButton(onClick = {
-                                draft = draft.copy(
-                                    daysOfWeek = setOf(Calendar.SATURDAY, Calendar.SUNDAY)
-                                )
-                            }) {
-                                Text(Strings.get(lang, "reminder.presetWeekends"))
-                            }
-                            TextButton(onClick = {
-                                draft = draft.copy(daysOfWeek = orderedDays.toSet())
-                            }) {
-                                Text(Strings.get(lang, "reminder.presetAllDays"))
-                            }
+                                }
+                            )
+                            ExtraSmallPresetButton(
+                                label = Strings.get(lang, "reminder.presetWeekends"),
+                                onClick = {
+                                    draft = draft.copy(
+                                        daysOfWeek = setOf(Calendar.SATURDAY, Calendar.SUNDAY)
+                                    )
+                                }
+                            )
+                            ExtraSmallPresetButton(
+                                label = Strings.get(lang, "reminder.presetAllDays"),
+                                onClick = {
+                                    draft = draft.copy(daysOfWeek = orderedDays.toSet())
+                                }
+                            )
                         }
                     }
                 }
@@ -311,7 +329,7 @@ fun ReminderSettingsSheet(
             // Every N days interval stepper
             if (draft.frequency == ReminderFrequency.EVERY_N_DAYS) {
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = MaterialTheme.shapes.largeIncreased,
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -326,26 +344,27 @@ fun ReminderSettingsSheet(
                             Text(
                                 text = Strings.get(lang, "reminder.everyNDaysLabel")
                                     .replace("{n}", draft.intervalDays.toString()),
-                                style = MaterialTheme.typography.titleSmall,
+                                style = MaterialTheme.typography.titleSmallEmphasized,
                                 color = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.weight(1f)
                             )
                             IconButton(
                                 onClick = {
                                     draft = draft.copy(intervalDays = (draft.intervalDays - 1).coerceIn(2, 30))
-                                }
+                                },
+                                shapes = IconButtonDefaults.shapes()
                             ) {
                                 Icon(Icons.Rounded.Remove, contentDescription = "Decrease interval")
                             }
                             Text(
                                 text = "${draft.intervalDays}",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
+                                style = MaterialTheme.typography.titleMediumEmphasized
                             )
                             IconButton(
                                 onClick = {
                                     draft = draft.copy(intervalDays = (draft.intervalDays + 1).coerceIn(2, 30))
-                                }
+                                },
+                                shapes = IconButtonDefaults.shapes()
                             ) {
                                 Icon(Icons.Rounded.Add, contentDescription = "Increase interval")
                             }
@@ -361,7 +380,7 @@ fun ReminderSettingsSheet(
 
             // Time preference(s)
             Surface(
-                shape = RoundedCornerShape(18.dp),
+                shape = MaterialTheme.shapes.largeIncreased,
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -381,11 +400,12 @@ fun ReminderSettingsSheet(
                         Spacer(Modifier.width(10.dp))
                         Text(
                             text = Strings.get(lang, "reminder.timePrimary"),
-                            style = MaterialTheme.typography.titleSmall,
+                            style = MaterialTheme.typography.titleSmallEmphasized,
                             modifier = Modifier.weight(1f)
                         )
                         OutlinedButton(
                             onClick = { editingTimeSlot = 1 },
+                            shapes = ButtonDefaults.shapes(),
                             modifier = Modifier.testTag("reminder_primary_time_btn")
                         ) {
                             Icon(Icons.Rounded.AccessTime, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -417,11 +437,12 @@ fun ReminderSettingsSheet(
                             Spacer(Modifier.width(34.dp))
                             Text(
                                 text = Strings.get(lang, "reminder.timeSecondary"),
-                                style = MaterialTheme.typography.titleSmall,
+                                style = MaterialTheme.typography.titleSmallEmphasized,
                                 modifier = Modifier.weight(1f)
                             )
                             OutlinedButton(
                                 onClick = { editingTimeSlot = 2 },
+                                shapes = ButtonDefaults.shapes(),
                                 modifier = Modifier.testTag("reminder_secondary_time_btn")
                             ) {
                                 Icon(Icons.Rounded.AccessTime, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -435,7 +456,7 @@ fun ReminderSettingsSheet(
 
             // Smart skip if already logged today
             Surface(
-                shape = RoundedCornerShape(18.dp),
+                shape = MaterialTheme.shapes.largeIncreased,
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -448,7 +469,7 @@ fun ReminderSettingsSheet(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = Strings.get(lang, "reminder.skipIfLogged"),
-                            style = MaterialTheme.typography.titleSmall
+                            style = MaterialTheme.typography.titleSmallEmphasized
                         )
                         Text(
                             text = Strings.get(lang, "reminder.skipIfLoggedDesc"),
@@ -471,7 +492,7 @@ fun ReminderSettingsSheet(
                 placeholder = { Text(Strings.get(lang, "reminder.customMessagePlaceholder")) },
                 singleLine = false,
                 maxLines = 2,
-                shape = RoundedCornerShape(16.dp),
+                shape = MaterialTheme.shapes.large,
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -483,10 +504,10 @@ fun ReminderSettingsSheet(
                         onTestPing(draft)
                     }
                 },
-                shape = RoundedCornerShape(16.dp),
+                shapes = ButtonDefaults.shapes(),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("reminder_test_ping_button")
             ) {
                 Icon(Icons.Rounded.NotificationsActive, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -500,10 +521,10 @@ fun ReminderSettingsSheet(
             ) {
                 OutlinedButton(
                     onClick = onDismiss,
-                    shape = RoundedCornerShape(16.dp),
+                    shapes = ButtonDefaults.shapes(),
                     modifier = Modifier
                         .weight(1f)
-                        .height(50.dp)
+                        .heightIn(min = ButtonDefaults.MediumContainerHeight)
                 ) {
                     Text(Strings.get(lang, "modal.cancel"))
                 }
@@ -512,13 +533,13 @@ fun ReminderSettingsSheet(
                         onSave(draft)
                         onDismiss()
                     },
-                    shape = RoundedCornerShape(16.dp),
+                    shapes = ButtonDefaults.shapes(),
                     modifier = Modifier
                         .weight(1f)
-                        .height(50.dp)
+                        .heightIn(min = ButtonDefaults.MediumContainerHeight)
                         .testTag("reminder_save_button")
                 ) {
-                    Text(Strings.get(lang, "modal.save"))
+                    Text(Strings.get(lang, "modal.save"), style = MaterialTheme.typography.labelLargeEmphasized)
                 }
             }
         }
@@ -535,10 +556,12 @@ fun ReminderSettingsSheet(
         )
         AlertDialog(
             onDismissRequest = { editingTimeSlot = null },
+            shape = MaterialTheme.shapes.extraLarge,
             title = {
                 Text(
                     if (activeSlot == 2) Strings.get(lang, "reminder.timeSecondary")
-                    else Strings.get(lang, "reminder.timePrimary")
+                    else Strings.get(lang, "reminder.timePrimary"),
+                    style = MaterialTheme.typography.headlineSmallEmphasized
                 )
             },
             text = { TimePicker(state = timePickerState) },
@@ -557,16 +580,21 @@ fun ReminderSettingsSheet(
                             )
                         }
                         editingTimeSlot = null
-                    }
+                    },
+                    shapes = ButtonDefaults.shapes()
                 ) {
                     Text(Strings.get(lang, "modal.done"))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { editingTimeSlot = null }) {
+                TextButton(
+                    onClick = { editingTimeSlot = null },
+                    shapes = ButtonDefaults.shapes()
+                ) {
                     Text(Strings.get(lang, "modal.cancel"))
                 }
             }
         )
     }
 }
+

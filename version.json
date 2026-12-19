@@ -1,6 +1,6 @@
 {
-  "versionCode": 5,
-  "versionName": "1.0.4",
-  "releaseNotes": "Fix GitHub Actions APK release pipeline and stop update checker from reading unreleased version manifests.",
-  "apkUrl": "https://github.com/cosmicdust-create/money-checkin/releases/latest/download/money-checkin-v1.0.4.apk"
+  "versionCode": 6,
+  "versionName": "1.0.5",
+  "releaseNotes": "Full Material 3 Expressive overhaul: expressive theme, motion scheme, typography, morphing button groups, wavy progress & loading indicators, flexible app bars, short navigation bar, and wide navigation rail.",
+  "apkUrl": "https://github.com/cosmicdust-create/money-checkin/releases/latest/download/money-checkin-v1.0.5.apk"
 }
